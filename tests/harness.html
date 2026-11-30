@@ -442,6 +442,9 @@
          * (localhost is not one of the 8 hosts, so the stand does it by hand).
          * ------------------------------------------------------------------ */
 
+        /** What the extension itself reported for the last click. */
+        var lastExtensionResult = null;
+
         var mounted = window.chatProvokerButton.mount({
           doc: document,
           global: window,
@@ -453,6 +456,7 @@
               root: document,
               delayMs: cfg.SEND_DELAY_MS,
             });
+            lastExtensionResult = { prompt: prompt, result: result };
             addMessage('input', 'расширение: промпт «' + prompt + '» → ' + JSON.stringify(result));
             return result;
           },
