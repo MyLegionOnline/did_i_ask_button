@@ -76,7 +76,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   recordTrue('stand / click inserted text into the composer', h.state.inserts > 0);
   record('stand / click sent exactly one message', before + 1, h.sentTexts().length);
   record('stand / the sent text is the baked-in default', DEFAULT_PROMPT, h.lastSent());
-  record('stand / submission went through the Send button', 'send-button', h.state.method);
+  record('stand / the extension reported a full insert+send', '{"ok":true,"inserted":true,"sent":true,"method":"send-button"}', JSON.stringify(h.lastResult().result));
+  record('stand / the mock chat app received the submission from the Send button', 'click', h.state.method);
   dom.window.close();
 }
 
@@ -171,7 +172,8 @@ for (const id of platformIds) {
   await h.setStored('');
   await h.click();
   record(`stand / ${id}: the click inserts text`, true, h.state.inserts > 0);
-  record(`stand / ${id}: the click submits through Send`, 'send-button', h.state.method);
+  record(`stand / ${id}: the extension submitted through the Send button`, 'send-button', h.lastResult().result.method);
+  record(`stand / ${id}: the mock chat app received exactly one submission`, 1, h.state.sends);
   record(`stand / ${id}: the sent text is the prompt`, DEFAULT_PROMPT, h.lastSent());
   dom.window.close();
 }
