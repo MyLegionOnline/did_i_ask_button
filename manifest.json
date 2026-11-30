@@ -3,7 +3,6 @@
   "name": "Разве я просил?",
   "version": "1.0.0",
   "description": "Шуточная кнопка в углу AI-чата: вставляет заготовленный промпт и сразу отправляет его.",
-  "default_locale": "ru",
   "icons": {
     "16": "src/icons/icon16.png",
     "48": "src/icons/icon48.png",
