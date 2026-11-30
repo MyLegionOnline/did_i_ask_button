@@ -1,0 +1,74 @@
+/*
+ * The floating button lives in the page, so chat sites' own reset/theme rules
+ * would otherwise reach it. Everything is therefore pinned explicitly, and the
+ * artwork keeps its intrinsic pixel size — no scaling in either direction.
+ */
+
+#chat-provoker-root.chat-provoker {
+  all: initial;
+  position: fixed !important;
+  top: 12px !important;
+  right: 12px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  display: block !important;
+  line-height: 0 !important;
+  z-index: 2147483000 !important;
+  pointer-events: auto !important;
+  isolation: isolate;
+}
+
+#chat-provoker-root .chat-provoker__button {
+  all: unset;
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  cursor: pointer !important;
+  line-height: 0 !important;
+  border-radius: 8px;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+#chat-provoker-root .chat-provoker__image {
+  display: block !important;
+  /* Intrinsic size of the supplied artwork: 2372x772 CSS px.
+     Never resized, never re-drawn. */
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  object-fit: none !important;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+#chat-provoker-root .chat-provoker__button:hover {
+  filter: brightness(1.12) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+
+#chat-provoker-root .chat-provoker__button:active {
+  transform: translateY(1px);
+}
+
+#chat-provoker-root .chat-provoker__button:focus-visible {
+  outline: 2px solid #ff4d4d !important;
+  outline-offset: 3px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #chat-provoker-root .chat-provoker__button {
+    transition: none;
+  }
+}
