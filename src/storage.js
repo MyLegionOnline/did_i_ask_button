@@ -1,0 +1,121 @@
+/**
+ * Prompt storage: read the user's prompt from chrome.storage, fall back to the
+ * default baked into config.js when the store is empty or whitespace-only.
+ *
+ * The follow-up settings task writes the same key, so the content script only
+ * has to read it.
+ */
+(function initStorage(global) {
+  'use strict';
+
+  /**
+   * Picks the effective prompt out of raw storage values.
+   * @param {*} stored raw value (may be undefined/null/non-string/blank)
+   * @param {string} fallback
+   * @returns {string}
+   */
+  function resolvePrompt(stored, fallback) {
+    if (typeof stored === 'string' && stored.trim() !== '') return stored;
+    return fallback;
+  }
+
+  function config() {
+    return global.chatProvokerConfig || {};
+  }
+
+  function defaultPrompt() {
+    return config().DEFAULT_PROMPT || '';
+  }
+
+  /** @returns {object|null} chrome.storage, or null outside an extension. */
+  function storageApi() {
+    var api = global.chrome;
+    if (!api || !api.storage) return null;
+    return api.storage;
+  }
+
+  function areaGet(area, key) {
+    return new Promise(function (resolve) {
+      if (!area || typeof area.get !== 'function') {
+        resolve(undefined);
+        return;
+      }
+      var settled = false;
+      try {
+        var maybePromise = area.get([key], function (items) {
+          if (settled) return;
+          settled = true;
+          resolve(items ? items[key] : undefined);
+        });
+        // Firefox / newer Chrome return a promise as well.
+        if (maybePromise && typeof maybePromise.then === 'function') {
+          maybePromise.then(
+            function (items) {
+              if (settled) return;
+              settled = true;
+              resolve(items ? items[key] : undefined);
+            },
+            function () {
+              if (settled) return;
+              settled = true;
+              resolve(undefined);
+            }
+          );
+        }
+      } catch (err) {
+        if (!settled) {
+          settled = true;
+          resolve(undefined);
+        }
+      }
+    });
+  }
+
+  /**
+   * The prompt the button should send: the stored one when present, otherwise
+   * the default. Never rejects — a broken storage layer must not break the
+   * button.
+   * @returns {Promise<string>}
+   */
+  async function getPrompt() {
+    var fallback = defaultPrompt();
+    var storage = storageApi();
+    if (!storage) return fallback;
+
+    var areas = config().STORAGE_AREAS || ['sync', 'local'];
+    var key = config().STORAGE_KEY || 'prompt';
+    for (var i = 0; i < areas.length; i += 1) {
+      /* eslint-disable no-await-in-loop */
+      var stored = await areaGet(storage[areas[i]], key);
+      var resolved = resolvePrompt(stored, '');
+      if (resolved !== '') return resolved;
+    }
+    return fallback;
+  }
+
+  /**
+   * Watch for changes made on the options page so the next click already uses
+   * the new prompt. No-op when chrome.storage is unavailable.
+   * @param {(prompt: string) => void} listener
+   */
+  function onPromptChanged(listener) {
+    var storage = storageApi();
+    if (!storage || !storage.onChanged || typeof storage.onChanged.addListener !== 'function') {
+      return false;
+    }
+    var key = config().STORAGE_KEY || 'prompt';
+    storage.onChanged.addListener(function (changes) {
+      if (!changes || !Object.prototype.hasOwnProperty.call(changes, key)) return;
+      var change = changes[key] || {};
+      listener(resolvePrompt(change.newValue, defaultPrompt()));
+    });
+    return true;
+  }
+
+  global.chatProvokerStorage = {
+    DEFAULT_PROMPT: defaultPrompt(),
+    resolvePrompt: resolvePrompt,
+    getPrompt: getPrompt,
+    onPromptChanged: onPromptChanged,
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
