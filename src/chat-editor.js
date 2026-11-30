@@ -232,6 +232,10 @@
     }
 
     if (platform && platform.editor === 'prosemirror' && insertViaExecCommand(element, value, globalObj)) {
+      // Browsers raise their own input event for execCommand, but not through
+      // every code path; the task requires that event, so make sure it happens
+      // (a duplicate is harmless for the editor's listeners).
+      emitInput(element, value, globalObj);
       return { ok: true, mode: 'execCommand', element: element };
     }
 
