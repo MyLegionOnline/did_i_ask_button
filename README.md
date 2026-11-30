@@ -120,9 +120,14 @@ src/icons/icon16|48|128.png  иконки расширения (техничес
 tools/convert-button.py    скрипт конвертации .tif → .png 1:1 с проверкой пикселей
 tools/make-icons.py        скрипт получения иконок из исходной картинки
 tools/render-placement.py  скрипт-доказательство размещения кнопки на странице
+tools/verify-harness.mjs   headless-прогон стенда: 65 сценариев вставки+отправки
+tools/probe-live-dom.mjs   прогон настоящего content script на реальных страницах площадок
+tools/probe-platforms.py   доступность хостов и маркеры композера в статическом HTML
 tests/                     юнит-тесты (node:test + jsdom)
+tests/harness.html         локальный стенд: имитация чата (React-подобный input + Send)
 demo/button-preview.html   статичный предпросмотр внешнего вида и поведения кнопки
 docs/button-placement.png  доказательство: кнопка поверх макета страницы, размер 1:1
+docs/verification.md       таблица проверки по площадкам и стенду (задача 329ebdf9)
 ```
 
 Кода rocketprompt в репозитории нет: ни `popup.html/js`, ни `background.js`,
@@ -182,9 +187,19 @@ npm test
   неподдерживаемых страницах, один клик = одна отправка, двойной клик не
   отправляет дважды, клик ничего не открывает.
 
-Проверка вручную на живых площадках (ChatGPT, Claude и т. д.) через Load unpacked
-и таблица результатов — отдельная задача (`docs/verification.md`); она требует
-реальных аккаунтов, которых в комнате нет.
+Проверка на стенде и на реальных площадках — в `docs/verification.md`:
+
+```bash
+npm run test:harness      # 65 сценариев стенда tests/harness.html
+npm run probe:live-dom    # настоящий content script на реальных страницах площадок
+npm run probe:platforms   # доступность хостов и маркеры композера
+```
+
+Стенд `tests/harness.html` — это имитация страницы чата без аккаунтов: поле ввода
+с React-подобным обработчиком `input` и кнопка Send, которая логирует отправленный
+текст; подключаются те же файлы, что и в `manifest.json`. Ручная проверка в живом
+Chrome (Load unpacked, ChatGPT и Claude) требует реальных аккаунтов, которых в
+комнате нет: протокол и таблица для проверяющего — в `docs/verification.md`.
 
 ### Что осталось непроверенным
 
