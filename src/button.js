@@ -108,9 +108,13 @@
         .then(function () {
           return activate();
         })
+        .then(function (result) {
+          // A failed action is reported as {ok:false} rather than thrown; it
+          // must not lock the user out for the whole re-arm window.
+          if (result && result.ok === false) release();
+        })
         .catch(function (err) {
-          // A failure must not leave the button locked out: let the user retry
-          // at once, and say what went wrong.
+          // Same for a thrown error: say what went wrong, keep the button usable.
           console.warn('[chat-provoker] action failed', err);
           release();
         });
