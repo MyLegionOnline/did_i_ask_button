@@ -243,6 +243,8 @@
     DEFAULT_PROMPT: defaultPrompt(),
     resolvePrompt: resolvePrompt,
     getPrompt: getPrompt,
+    savePrompt: savePrompt,
+    clearPrompt: clearPrompt,
     onPromptChanged: onPromptChanged,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
