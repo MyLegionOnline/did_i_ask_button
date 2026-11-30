@@ -6,6 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createPage, loadModules } = require('./helpers/dom');
+const { installChromeStorage } = require('./helpers/storage-fake');
 
 const DEFAULT = 'Разве я просил тебя об этом где-то?';
 
