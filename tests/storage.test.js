@@ -204,7 +204,7 @@ test('clearPrompt removes the key from every area so the default applies again',
 test('save and clear without chrome.storage report a reason instead of throwing', async () => {
   const page = createPage({ url: 'chrome-extension://abc/src/options.html' });
   loadModules(page, ['src/config.js', 'src/storage.js']);
-  const { storage } = page.window.chatProvokerStorage;
+  const storage = page.window.chatProvokerStorage;
   assert.deepEqual(await storage.savePrompt('x'), { ok: false, reason: 'no-storage' });
   assert.deepEqual(await storage.clearPrompt(), { ok: false, reason: 'no-storage' });
 });
