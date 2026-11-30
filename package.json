@@ -4,7 +4,7 @@
   "private": true,
   "description": "Chrome MV3 extension: a floating joke button that drops a prepared prompt into an AI chat and sends it right away.",
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.js",
     "convert-button": "python3 tools/convert-button.py",
     "make-icons": "python3 tools/make-icons.py"
   },
