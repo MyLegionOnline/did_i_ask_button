@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Стенд проверки — «Разве я просил?»</title>
+    <!-- The real stylesheet of the extension, so the button is checked as shipped. -->
+    <link rel="stylesheet" href="../src/button.css" />
+    <style>
+      :root {
+        --line: #e3e6ea;
+        --muted: #5b6470;
+      }
+      body {
+        margin: 0;
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: #f6f7f9;
+        color: #1f2328;
+      }
+      header {
+        padding: 12px 16px;
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+      }
+      header strong { font-size: 16px; }
+      header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 20px 16px 120px;
+      }
+      section {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 16px;
+      }
+      section h2 {
+        margin: 0 0 10px;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--muted);
+      }
+      .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+      .field { display: flex; flex-direction: column; gap: 4px; }
+      .field label { font-size: 12px; color: var(--muted); }
+      select, textarea, button {
+        font: inherit;
+        padding: 6px 8px;
+        border: 1px solid #cfd5dc;
+        border-radius: 8px;
+        background: #fff;
+        color: inherit;
+      }
+      textarea#stored { min-height: 46px; width: 380px; resize: vertical; }
+      button.primary { background: #1f2328; color: #fff; border-color: #1f2328; cursor: pointer; }
+      button.primary:hover { background: #33383e; }
+      .log { min-height: 96px; }
+      .log .msg { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: #eef2ff; }
+      .log .msg.input { background: #f1f3f5; color: #4a525c; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+      .log .msg.sent { background: #e7f6ec; }
+      .log .empty { color: #8a929c; }
+      .composer {
+        margin-top: 12px;
+        padding: 12px;
+        border: 1px dashed #cfd5dc;
+        border-radius: 12px;
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+      }
+      .composer .composer-inner { display: flex; gap: 8px; width: 100%; align-items: flex-end; }
+      .composer textarea,
+      .composer [contenteditable="true"] {
+        flex: 1;
+        min-height: 52px;
+        padding: 8px 10px;
+        border: 1px solid #cfd5dc;
+        border-radius: 8px;
+        background: #fff;
+        overflow: auto;
+      }
+      .composer [contenteditable="true"]:empty::before {
+        content: attr(data-placeholder);
+        color: #9aa1aa;
+      }
+      .composer button,
+      .composer [role="button"] {
+        padding: 10px 16px;
+        border: 0;
+        border-radius: 8px;
+        background: #1f2328;
+        color: #fff;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .composer button[disabled],
+      .composer [aria-disabled="true"] {
+        opacity: .45;
+        cursor: default;
+      }
+      .probe { font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: pre-wrap; margin: 0; }
+      .hint { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+      code { background: #f1f3f5; padding: 1px 4px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Стенд проверки расширения «Разве я просил?»</strong>
+      <p>
+        Имитация страницы чата без реальных аккаунтов: поле ввода с React-подобным
+        обработчиком <code>input</code> и кнопка Send, которая логирует отправленный
+        текст. Подключены те же файлы, что и в <code>manifest.json</code>.
+      </p>
+    </header>
+
+    <main>
+      <section class="controls">
+        <h2>Управление стендом</h2>
+        <p class="hint">
+          Площадка выбирает разметку композера и адаптер из <code>src/platforms.js</code>.
+          Значение хранилища — то, что «сохранено в настройках расширения».
+        </p>
+        <div class="row">
+          <div class="field">
+            <label for="platform">Площадка</label>
+            <select id="platform"></select>
+          </div>
+          <div class="field">
+            <label for="editor">Режим редактора</label>
+            <select id="editor">
+              <option value="">как в platforms.js</option>
+              <option value="textarea">textarea</option>
+              <option value="prosemirror">prosemirror</option>
+              <option value="lexical">lexical</option>
+              <option value="quill">quill</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="stored">Сохранённый промпт (chrome.storage.sync)</label>
+            <textarea id="stored" placeholder="пусто → используется зашитый дефолт"></textarea>
+          </div>
+          <button class="primary" id="save" type="button">Сохранить</button>
+          <button id="clear" type="button">Очистить хранилище</button>
+          <button id="click" type="button">Нажать кнопку расширения</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Чат (имитация площадки)</h2>
+        <div class="log" id="log">
+          <p class="empty" id="log-empty">Сообщений пока нет — нажмите кнопку в правом верхнем углу.</p>
+        </div>
+        <div class="composer" id="composer-host"></div>
+      </section>
+
+      <section>
+        <h2>Пробы</h2>
+        <p class="probe" id="probe">загрузка…</p>
+      </section>
+    </main>
+
+    <!-- Minimal chrome.* stand-in: a real in-memory chrome.storage with change events. -->
+    <script>
+      (function () {
+        'use strict';
+        var areas = { sync: {}, local: {} };
+        var listeners = [];
+
+        function area(name) {
+          var data = areas[name];
+          function read(keys) {
+            if (keys == null) return Object.assign({}, data);
+            var list = Array.isArray(keys) ? keys : [keys];
+            var out = {};
+            list.forEach(function (key) {
+              if (Object.prototype.hasOwnProperty.call(data, key)) out[key] = data[key];
+            });
+            return out;
+          }
+          function emit(changes) {
+            if (!Object.keys(changes).length) return;
+            listeners.forEach(function (fn) {
+              try { fn(changes, name); } catch (err) { /* listener errors are the page's business */ }
+            });
+          }
+          return {
+            get: function (keys, cb) {
+              var result = read(keys);
+              if (typeof cb === 'function') { cb(result); return undefined; }
+              return Promise.resolve(result);
+            },
+            set: function (items, cb) {
+              var changes = {};
+              Object.keys(items).forEach(function (key) {
+                changes[key] = { oldValue: data[key], newValue: items[key] };
+                data[key] = items[key];
+              });
+              if (typeof cb === 'function') cb();
+              emit(changes);
+              return Promise.resolve();
+            },
+            remove: function (keys, cb) {
+              var list = Array.isArray(keys) ? keys : [keys];
+              var changes = {};
+              list.forEach(function (key) {
+                if (Object.prototype.hasOwnProperty.call(data, key)) {
+                  changes[key] = { oldValue: data[key], newValue: undefined };
+                  delete data[key];
+                }
+              });
+              if (typeof cb === 'function') cb();
+              emit(changes);
+              return Promise.resolve();
+            },
+            clear: function (cb) {
+              var changes = {};
+              Object.keys(data).forEach(function (key) {
+                changes[key] = { oldValue: data[key], newValue: undefined };
+              });
+              areas[name] = {};
+              if (typeof cb === 'function') cb();
+              emit(changes);
+              return Promise.resolve();
+            },
+          };
+        }
+
+        window.chrome = {
+          runtime: { getURL: function (p) { return '../' + p; } },
+          storage: {
+            sync: area('sync'),
+            local: area('local'),
+            onChanged: { addListener: function (fn) { listeners.push(fn); } },
+          },
+        };
+        window.__harnessStorage = areas;
+      })();
+    </script>
+
+    <!-- Exactly the files manifest.json loads, in the same order. -->
+    <script src="../src/config.js"></script>
+    <script src="../src/platforms.js"></script>
+    <script src="../src/chat-editor.js"></script>
+    <script src="../src/button.js"></script>
+    <script src="../src/storage.js"></script>
+    <script src="../src/content.js"></script>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var cfg = window.chatProvokerConfig;
+        var platforms = window.chatProvokerPlatforms;
+
+        /**
+         * Mock composer markup per platform: the first selector of each adapter
+         * in src/platforms.js, so the stand exercises the real selectors.
+         * `send` starts disabled, exactly like a real composer whose Send button
+         * only lights up after the framework sees an input event.
+         */
+        var MOCKS = {
+          chatgpt: {
+            input: '<div id="prompt-textarea" class="ProseMirror" contenteditable="true" role="textbox" data-placeholder="Message ChatGPT"></div>',
+            send: '<button type="button" data-testid="send-button" aria-label="Send prompt" disabled>Send</button>',
+          },
+          claude: {
+            input: '<div class="ProseMirror" contenteditable="true" role="textbox" aria-label="Write a prompt" data-placeholder="How can I help you today?"></div>',
+            send: '<button type="button" aria-label="Send message" disabled>Send</button>',
+          },
+          gemini: {
+            input: '<rich-textarea><div class="ql-editor" contenteditable="true" role="textbox" aria-label="Enter a prompt here" data-placeholder="Ask Gemini"></div></rich-textarea>',
+            send: '<button type="button" class="send-button" aria-label="Send message" disabled>Send</button>',
+          },
+          perplexity: {
+            input: '<div id="ask-input" data-lexical-editor="true" contenteditable="true" role="textbox" data-placeholder="Ask anything…"></div>',
+            send: '<button type="button" aria-label="Submit" disabled>Submit</button>',
+          },
+          deepseek: {
+            input: '<textarea id="chat-input" placeholder="Message DeepSeek"></textarea>',
+            send: '<div role="button" aria-label="Send message" aria-disabled="true">Send</div>',
+          },
+          qwen: {
+            input: '<textarea id="chat-input" class="text-area-box-web" placeholder="How can I help you today?"></textarea>',
+            send: '<button type="button" id="send-message-button" aria-label="Send" disabled>Send</button>',
+          },
+          kimi: {
+            input: '<div class="chat-input-editor" data-lexical-editor="true" contenteditable="true" role="textbox" data-placeholder="Отправьте сообщение Kimi"></div>',
+            send: '<div class="send-button" role="button" aria-label="Send" aria-disabled="true">Send</div>',
+          },
+          zai: {
+            input: '<textarea id="chat-input" placeholder="How can I help you today?"></textarea>',
+            send: '<button type="button" id="send-message-button" aria-label="Send" disabled>Send</button>',
+          },
+        };
+
+        var params = new URLSearchParams(window.location.search);
+        var platformId = params.get('platform') || 'chatgpt';
+        var platform = null;
+        for (var i = 0; i < platforms.PLATFORMS.length; i += 1) {
+          if (platforms.PLATFORMS[i].id === platformId) platform = platforms.PLATFORMS[i];
+        }
+        if (!platform) platform = platforms.PLATFORMS[0];
+
+        var editorOverride = params.get('editor') || '';
+        if (editorOverride) {
+          platform = Object.assign({}, platform, { editor: editorOverride });
+        }
+
+        var mock = MOCKS[platform.id] || MOCKS.chatgpt;
+
+        var logEl = document.getElementById('log');
+        var host = document.getElementById('composer-host');
+        var probeEl = document.getElementById('probe');
+        var platformSelect = document.getElementById('platform');
+        var editorSelect = document.getElementById('editor');
+        var storedArea = document.getElementById('stored');
+
+        platforms.PLATFORMS.forEach(function (item) {
+          var option = document.createElement('option');
+          option.value = item.id;
+          option.textContent = item.label + ' (' + item.id + ')';
+          platformSelect.appendChild(option);
+        });
+        platformSelect.value = platformId;
+        editorSelect.value = editorOverride;
+
+        function navigate() {
+          var next = new URLSearchParams(window.location.search);
+          next.set('platform', platformSelect.value);
+          if (editorSelect.value) next.set('editor', editorSelect.value);
+          else next.delete('editor');
+          window.location.search = next.toString();
+        }
+        platformSelect.addEventListener('change', navigate);
+        editorSelect.addEventListener('change', navigate);
+
+        /* ------------------------------------------------------------------ *
+         * The mock chat app: React-like state, driven by input events only.
+         * ------------------------------------------------------------------ */
+
+        host.innerHTML = '<div class="composer-inner">' + mock.input + mock.send + '</div>';
+        var composer = host.querySelector('.composer-inner');
+        var inputEl = composer.querySelector(platform.input[0]) || composer.firstElementChild;
+        var sendEl = composer.querySelector(platform.send[0]) || composer.lastElementChild;
+
+        var state = { value: '', inserts: 0, sends: 0, method: null };
+        var sent = [];
+
+        function readEditorValue() {
+          if (inputEl.tagName === 'TEXTAREA' || inputEl.tagName === 'INPUT') return inputEl.value;
+          return (inputEl.textContent || '').trim();
+        }
+
+        function setSendEnabled(enabled) {
+          if (inputEl.ownerDocument && sendEl.tagName === 'BUTTON') sendEl.disabled = !enabled;
+          if (enabled) sendEl.removeAttribute('aria-disabled');
+          else sendEl.setAttribute('aria-disabled', 'true');
+        }
+
+        function addMessage(kind, text) {
+          var empty = document.getElementById('log-empty');
+          if (empty) empty.remove();
+          var bubble = document.createElement('p');
+          bubble.className = 'msg ' + kind;
+          bubble.setAttribute('data-kind', kind);
+          bubble.textContent = text;
+          logEl.appendChild(bubble);
+          return bubble;
+        }
+
+        // The framework's own listener, delegated at the root exactly like React does.
+        composer.addEventListener('input', function (event) {
+          state.value = readEditorValue();
+          state.inserts += 1;
+          setSendEnabled(state.value.trim() !== '');
+          addMessage('input', 'framework: input → «' + state.value + '» · Send ' + (state.value.trim() ? 'включён' : 'выключен'));
+        });
+
+        function submit(method) {
+          if (state.value.trim() === '') {
+            addMessage('input', 'framework: поле пустое, отправка проигнорирована (' + method + ')');
+            return false;
+          }
+          state.sends += 1;
+          state.method = method;
+          sent.push(state.value);
+          addMessage('sent', 'Send (' + method + ') → «' + state.value + '»');
+          state.value = '';
+          if (inputEl.tagName === 'TEXTAREA' || inputEl.tagName === 'INPUT') inputEl.value = '';
+          else inputEl.textContent = '';
+          setSendEnabled(false);
+          return true;
+        }
+
+        composer.addEventListener('click', function (event) {
+          if (event.target === sendEl || sendEl.contains(event.target)) submit('click');
+        });
+        composer.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' && !event.shiftKey) submit('enter');
+        });
+
+        /* ------------------------------------------------------------------ *
+         * Storage controls.
+         * ------------------------------------------------------------------ */
+
+        function currentStored() {
+          var sync = window.__harnessStorage.sync || {};
+          var local = window.__harnessStorage.local || {};
+          if (typeof sync[cfg.STORAGE_KEY] === 'string') return sync[cfg.STORAGE_KEY];
+          if (typeof local[cfg.STORAGE_KEY] === 'string') return local[cfg.STORAGE_KEY];
+          return '';
+        }
+
+        function seedFromQuery() {
+          var seeded = params.get('stored');
+          if (seeded === null) return;
+          if (seeded === '') window.chrome.storage.sync.remove([cfg.STORAGE_KEY]);
+          else window.chrome.storage.sync.set({ prompt: seeded });
+        }
+        seedFromQuery();
+        storedArea.value = currentStored();
+
+        document.getElementById('save').addEventListener('click', async function () {
+          var result = await window.chatProvokerStorage.savePrompt(storedArea.value);
+          addMessage('input', 'настройки: сохранение → ' + JSON.stringify(result));
+        });
+        document.getElementById('clear').addEventListener('click', async function () {
+          var result = await window.chatProvokerStorage.clearPrompt();
+          storedArea.value = '';
+          addMessage('input', 'настройки: очистка → ' + JSON.stringify(result));
+        });
+        document.getElementById('click').addEventListener('click', function () {
+          var button = document.getElementById('chat-provoker-button');
+          if (button) button.click();
+        });
+
+        /* ------------------------------------------------------------------ *
+         * The widget itself: mounted exactly the way src/content.js mounts it
+         * (localhost is not one of the 8 hosts, so the stand does it by hand).
+         * ------------------------------------------------------------------ */
+
+        /** What the extension itself reported for the last click. */
+        var lastExtensionResult = null;
+
+        var mounted = window.chatProvokerButton.mount({
+          doc: document,
+          global: window,
+          onActivate: async function () {
+            var prompt = await window.chatProvokerStorage.getPrompt();
+            var result = await window.chatProvokerEditor.sendPrompt(prompt, {
+              platform: platform,
+              global: window,
+              root: document,
+              delayMs: cfg.SEND_DELAY_MS,
+            });
+            lastExtensionResult = { prompt: prompt, result: result };
+            addMessage('input', 'расширение: промпт «' + prompt + '» → ' + JSON.stringify(result));
+            return result;
+          },
+        });
+
+        /* ------------------------------------------------------------------ *
+         * Probe readout — the evidence for docs/verification.md.
+         * ------------------------------------------------------------------ */
+
+        function report() {
+          var image = document.querySelector('#chat-provoker-button img');
+          var root = document.getElementById(cfg.ROOT_ID);
+          var box = root && root.getBoundingClientRect ? root.getBoundingClientRect() : null;
+          var stored = currentStored();
+          probeEl.textContent = [
+            'площадка: ' + platform.label + ' (' + platform.id + ') · адаптер: ' + platform.editor,
+            'поле ввода: ' + (inputEl.tagName.toLowerCase()) + ' [' + platform.input[0] + ']',
+            'кнопка Send: ' + (sendEl.tagName.toLowerCase()) + ' [' + platform.send[0] + ']',
+            'виджет: ' + (root ? 'смонтирован' : 'НЕТ') + ' · изображение: ' +
+              (image && image.naturalWidth ? image.naturalWidth + '×' + image.naturalHeight + ' px' : 'не декодировано (в браузере должно быть 2372×772)'),
+            'позиция: ' + (box ? 'top=' + Math.round(box.top) + 'px right=' + Math.round(window.innerWidth - box.right) + 'px' : '—'),
+            'хранилище: ' + (stored ? 'sync = «' + stored + '»' : 'пусто → зашитый дефолт'),
+            'событий input: ' + state.inserts + ' · отправок: ' + state.sends +
+              ' · метод: ' + (state.method || '—') + ' · последнее отправленное: ' + (sent.length ? '«' + sent[sent.length - 1] + '»' : '—'),
+          ].join('\n');
+        }
+
+        // Autoplay for the screenshot check: tests/harness.html?autoclick=1
+        if (params.get('autoclick') === '1') {
+          window.setTimeout(function () { mounted && mounted.button.click(); }, 80);
+        }
+
+        window.setInterval(report, 200);
+        report();
+
+        /** Scripted access for tests/tools. */
+        window.chatProvokerHarness = {
+          platform: platform,
+          storage: window.__harnessStorage,
+          sent: sent,
+          state: state,
+          log: function () { return Array.prototype.slice.call(logEl.querySelectorAll('.msg')).map(function (n) { return n.textContent; }); },
+          sentTexts: function () { return sent.slice(); },
+          lastSent: function () { return sent.length ? sent[sent.length - 1] : null; },
+          setStored: function (value) {
+            if (value === '' || value == null) return window.chatProvokerStorage.clearPrompt();
+            return window.chatProvokerStorage.savePrompt(String(value));
+          },
+          effectivePrompt: function () { return window.chatProvokerStorage.getPrompt(); },
+          lastResult: function () { return lastExtensionResult; },
+          click: function () { mounted.button.click(); return new Promise(function (resolve) { window.setTimeout(resolve, 400); }); },
+          inputElement: function () { return inputEl; },
+          sendElement: function () { return sendEl; },
+          imageElement: function () { return document.querySelector('#chat-provoker-button img'); },
+        };
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,229 @@
+[
+  {
+    "host": "chat.openai.com",
+    "url": "https://chat.openai.com/",
+    "status": 200,
+    "error": null,
+    "html_bytes": 469607,
+    "adapter": "chatgpt",
+    "mounted": true,
+    "input": "textarea#mobile-composer-prompt.x-default-marker.xh85r0y.x19q1bhk.x7xwk5j.xjbqb8w.xnvt7iq.xu82sp8.x1heor9g.x5f5z56.xh8ye",
+    "send": "button.xjb2p0i.x1ghz6dp.x123onwq.x1jo673t.xlyb1x0.x1gqwrcx.x1jhh6j5.x3nfvp2.x9f619.xeuugli.x193iq5w.xj0a0fe.x1ypdohk.x1s",
+    "input_selector_hits": [],
+    "send_selector_hits": [
+      "button[aria-label*=\"Send\"]"
+    ],
+    "matched_by": {
+      "input": "generic-fallback",
+      "send": "platform-selector"
+    }
+  },
+  {
+    "host": "chatgpt.com",
+    "url": "https://chatgpt.com/",
+    "status": 200,
+    "error": null,
+    "html_bytes": 469602,
+    "adapter": "chatgpt",
+    "mounted": true,
+    "input": "textarea#mobile-composer-prompt.x-default-marker.xh85r0y.x19q1bhk.x7xwk5j.xjbqb8w.xnvt7iq.xu82sp8.x1heor9g.x5f5z56.xh8ye",
+    "send": "button.xjb2p0i.x1ghz6dp.x123onwq.x1jo673t.xlyb1x0.x1gqwrcx.x1jhh6j5.x3nfvp2.x9f619.xeuugli.x193iq5w.xj0a0fe.x1ypdohk.x1s",
+    "input_selector_hits": [],
+    "send_selector_hits": [
+      "button[aria-label*=\"Send\"]"
+    ],
+    "matched_by": {
+      "input": "generic-fallback",
+      "send": "platform-selector"
+    }
+  },
+  {
+    "host": "claude.ai",
+    "url": "https://claude.ai/",
+    "status": 403,
+    "error": "HTTP 403",
+    "html_bytes": 5560,
+    "adapter": "claude",
+    "mounted": true,
+    "input": null,
+    "send": null,
+    "input_selector_hits": [],
+    "send_selector_hits": [],
+    "matched_by": {
+      "input": "none",
+      "send": "none"
+    }
+  },
+  {
+    "host": "gemini.google.com",
+    "url": "https://gemini.google.com/",
+    "status": 200,
+    "error": null,
+    "html_bytes": 929006,
+    "adapter": "gemini",
+    "mounted": true,
+    "input": null,
+    "send": null,
+    "input_selector_hits": [],
+    "send_selector_hits": [],
+    "matched_by": {
+      "input": "none",
+      "send": "none"
+    }
+  },
+  {
+    "host": "perplexity.ai",
+    "url": "https://perplexity.ai/",
+    "status": 200,
+    "error": null,
+    "html_bytes": 21132,
+    "adapter": "perplexity",
+    "mounted": true,
+    "input": null,
+    "send": null,
+    "input_selector_hits": [],
+    "send_selector_hits": [],
+    "matched_by": {
+      "input": "none",
+      "send": "none"
+    }
+  },
+  {
+    "host": "www.perplexity.ai",
+    "url": "https://www.perplexity.ai/",
+    "status": 200,
+    "error": null,
+    "html_bytes": 21132,
+    "adapter": "perplexity",
+    "mounted": true,
+    "input": null,
+    "send": null,
+    "input_selector_hits": [],
+    "send_selector_hits": [],
+    "matched_by": {
+      "input": "none",
+      "send": "none"
+    }
+  },
+  {
+    "host": "chat.deepseek.com",
+    "url": "https://chat.deepseek.com/",
+    "status": 202,
+    "error": null,
+    "html_bytes": 2539,
+    "adapter": "deepseek",
+    "mounted": true,
+    "input": null,
+    "send": null,
+    "input_selector_hits": [],
+    "send_selector_hits": [],
+    "matched_by": {
+      "input": "none",
+      "send": "none"
+    }
+  },
+  {
+    "host": "chat.qwen.ai",
+    "url": "https://chat.qwen.ai/",
+    "status": 200,
+    "error": null,
+    "html_bytes": 251852,
+    "adapter": "qwen",
+    "mounted": true,
+    "input": "textarea.message-input-textarea",
+    "send": null,
+    "input_selector_hits": [
+      "textarea"
+    ],
+    "send_selector_hits": [],
+    "matched_by": {
+      "input": "platform-selector",
+      "send": "none"
+    }
+  },
+  {
+    "host": "tongyi.aliyun.com",
+    "url": "https://tongyi.aliyun.com/",
+    "status": 200,
+    "error": null,
+    "html_bytes": 159578,
+    "adapter": "qwen",
+    "mounted": true,
+    "input": null,
+    "send": null,
+    "input_selector_hits": [],
+    "send_selector_hits": [],
+    "matched_by": {
+      "input": "none",
+      "send": "none"
+    }
+  },
+  {
+    "host": "kimi.com",
+    "url": "https://kimi.com/",
+    "status": 200,
+    "error": null,
+    "html_bytes": 76900,
+    "adapter": "kimi",
+    "mounted": true,
+    "input": null,
+    "send": null,
+    "input_selector_hits": [],
+    "send_selector_hits": [],
+    "matched_by": {
+      "input": "none",
+      "send": "none"
+    }
+  },
+  {
+    "host": "www.kimi.com",
+    "url": "https://www.kimi.com/",
+    "status": 200,
+    "error": null,
+    "html_bytes": 76900,
+    "adapter": "kimi",
+    "mounted": true,
+    "input": null,
+    "send": null,
+    "input_selector_hits": [],
+    "send_selector_hits": [],
+    "matched_by": {
+      "input": "none",
+      "send": "none"
+    }
+  },
+  {
+    "host": "kimi.moonshot.cn",
+    "url": "https://kimi.moonshot.cn/",
+    "status": 200,
+    "error": null,
+    "html_bytes": 76900,
+    "adapter": "kimi",
+    "mounted": true,
+    "input": null,
+    "send": null,
+    "input_selector_hits": [],
+    "send_selector_hits": [],
+    "matched_by": {
+      "input": "none",
+      "send": "none"
+    }
+  },
+  {
+    "host": "chat.z.ai",
+    "url": "https://chat.z.ai/",
+    "status": 200,
+    "error": null,
+    "html_bytes": 25272,
+    "adapter": "zai",
+    "mounted": true,
+    "input": null,
+    "send": null,
+    "input_selector_hits": [],
+    "send_selector_hits": [],
+    "matched_by": {
+      "input": "none",
+      "send": "none"
+    }
+  }
+]
