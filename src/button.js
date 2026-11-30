@@ -86,24 +86,33 @@
     });
 
     var busy = false;
+    var rearmTimer = null;
     var activate = typeof opts.onActivate === 'function' ? opts.onActivate : function () {};
+
+    function release() {
+      if (rearmTimer !== null) {
+        globalObj.clearTimeout(rearmTimer);
+        rearmTimer = null;
+      }
+      busy = false;
+    }
 
     button.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
       if (busy) return;
       busy = true;
-      globalObj.setTimeout(function () {
-        busy = false;
-      }, rearmMs());
+      rearmTimer = globalObj.setTimeout(release, rearmMs());
 
       Promise.resolve()
         .then(function () {
           return activate();
         })
         .catch(function (err) {
+          // A failure must not leave the button locked out: let the user retry
+          // at once, and say what went wrong.
           console.warn('[chat-provoker] action failed', err);
-          busy = false;
+          release();
         });
     });
 
