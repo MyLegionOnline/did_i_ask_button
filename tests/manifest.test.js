@@ -59,9 +59,9 @@ test('the manifest loads in Chrome: no key that would make chrome://extensions r
       `_locales/${manifest.default_locale} must exist when default_locale is set`
     );
   }
+  // JSON.parse succeeds only for strict JSON — no comments, no trailing commas.
   const raw = fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8');
-  assert.equal(JSON.parse(raw).name, manifest.name, 'manifest.json parses');
-  assert.ok(!raw.includes('//'), 'no JSON comments in manifest.json');
+  assert.equal(JSON.parse(raw).name, manifest.name, 'manifest.json parses as strict JSON');
 });
 
 test('the floating widget only shows on the supported sites, never on <all_urls>', () => {
