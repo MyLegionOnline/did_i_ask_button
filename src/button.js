@@ -8,7 +8,10 @@
   'use strict';
 
   /** Short throttle so a double click cannot fire two sends. */
-  var REARM_MS = 1200;
+  function rearmMs() {
+    var configured = config().CLICK_REARM_MS;
+    return typeof configured === 'number' && configured >= 0 ? configured : 1200;
+  }
 
   function config() {
     return global.chatProvokerConfig || {};
