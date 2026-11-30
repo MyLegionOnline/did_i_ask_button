@@ -95,7 +95,7 @@
       busy = true;
       globalObj.setTimeout(function () {
         busy = false;
-      }, REARM_MS);
+      }, rearmMs());
 
       Promise.resolve()
         .then(function () {
