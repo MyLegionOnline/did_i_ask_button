@@ -72,6 +72,72 @@
   }
 
   /**
+   * Writes one key into one storage area.
+   * @returns {Promise<{ok: boolean, reason?: string}>} never rejects
+   */
+  function areaSet(area, key, value) {
+    return new Promise(function (resolve) {
+      var settled = false;
+      function done(ok, reason) {
+        if (settled) return;
+        settled = true;
+        resolve({ ok: ok, reason: reason });
+      }
+      // chrome.runtime.lastError is the only way a callback-style write reports
+      // a failure (quota, sync disabled); without checking it the write looks fine.
+      function report() {
+        var lastError = global.chrome && global.chrome.runtime && global.chrome.runtime.lastError;
+        if (lastError && lastError.message) done(false, lastError.message);
+        else done(true);
+      }
+      var payload = {};
+      payload[key] = value;
+      try {
+        var maybePromise = area.set(payload, report);
+        if (maybePromise && typeof maybePromise.then === 'function') {
+          maybePromise.then(
+            function () { done(true); },
+            function (err) { done(false, (err && err.message) || 'set-failed'); }
+          );
+        }
+      } catch (err) {
+        done(false, (err && err.message) || 'set-threw');
+      }
+    });
+  }
+
+  /**
+   * Deletes one key from one storage area.
+   * @returns {Promise<{ok: boolean, reason?: string}>} never rejects
+   */
+  function areaRemove(area, key) {
+    return new Promise(function (resolve) {
+      var settled = false;
+      function done(ok, reason) {
+        if (settled) return;
+        settled = true;
+        resolve({ ok: ok, reason: reason });
+      }
+      function report() {
+        var lastError = global.chrome && global.chrome.runtime && global.chrome.runtime.lastError;
+        if (lastError && lastError.message) done(false, lastError.message);
+        else done(true);
+      }
+      try {
+        var maybePromise = area.remove(key, report);
+        if (maybePromise && typeof maybePromise.then === 'function') {
+          maybePromise.then(
+            function () { done(true); },
+            function (err) { done(false, (err && err.message) || 'remove-failed'); }
+          );
+        }
+      } catch (err) {
+        done(false, (err && err.message) || 'remove-threw');
+      }
+    });
+  }
+
+  /**
    * The prompt the button should send: the stored one when present, otherwise
    * the default. Never rejects — a broken storage layer must not break the
    * button.
