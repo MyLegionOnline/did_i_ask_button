@@ -95,6 +95,120 @@ test('outside an extension (no chrome.storage) the default is used', async () =>
   assert.equal(page.window.chatProvokerStorage.onPromptChanged(() => {}), false);
 });
 
+/** Loads config + storage with a writable fake chrome.storage. */
+function writable(initial = {}, options = {}) {
+  const page = createPage({ url: 'chrome-extension://abc/src/options.html' });
+  const areas = { sync: { ...(initial.sync || {}) }, local: { ...(initial.local || {}) } };
+  const listeners = [];
+  const failing = options.failing || {};
+  const lastErrors = options.lastErrors || {};
+
+  const area = (name) => ({
+    get: (keys, cb) => {
+      const out = {};
+      keys.forEach((key) => {
+        if (Object.prototype.hasOwnProperty.call(areas[name], key)) out[key] = areas[name][key];
+      });
+      cb(out);
+    },
+    set: (items, cb) => {
+      if (failing[name]) {
+        Object.assign(areas[name], items);
+        page.window.chrome.runtime.lastError = { message: lastErrors[name] || 'quota exceeded' };
+        cb();
+        delete page.window.chrome.runtime.lastError;
+        return;
+      }
+      Object.assign(areas[name], items);
+      cb();
+    },
+    remove: (key, cb) => {
+      if (failing[name]) {
+        delete areas[name][key];
+        page.window.chrome.runtime.lastError = { message: lastErrors[name] || 'quota exceeded' };
+        cb();
+        delete page.window.chrome.runtime.lastError;
+        return;
+      }
+      delete areas[name][key];
+      cb();
+    },
+  });
+
+  page.window.chrome = {
+    runtime: { getURL: (p) => `chrome-extension://abc/${p}` },
+    storage: {
+      sync: area('sync'),
+      local: area('local'),
+      onChanged: { addListener: (fn) => listeners.push(fn) },
+    },
+  };
+
+  loadModules(page, ['src/config.js', 'src/storage.js']);
+  return { ...page, storage: page.window.chatProvokerStorage, areas, listeners };
+}
+
+test('a saved prompt is written to sync and then read back verbatim', async () => {
+  const { storage, areas } = writable();
+  const result = await storage.savePrompt('Моя версия промпта');
+  assert.deepEqual(result, { ok: true, savedIn: 'sync' });
+  assert.equal(areas.sync.prompt, 'Моя версия промпта');
+  assert.equal(await storage.getPrompt(), 'Моя версия промпта');
+
+  const reloaded = writable({ sync: { prompt: 'Моя версия промпта' } });
+  assert.equal(await reloaded.storage.getPrompt(), 'Моя версия промпта');
+});
+
+test('a sync failure falls back to local and reports where it landed', async () => {
+  const { storage, areas } = writable({}, { failing: { sync: true } });
+  const result = await storage.savePrompt('в local');
+  assert.deepEqual(result, { ok: true, savedIn: 'local' });
+  assert.equal(areas.local.prompt, 'в local');
+  assert.equal(await storage.getPrompt(), 'в local');
+});
+
+test('saving fails loudly when every area refuses, and stores nothing', async () => {
+  const { storage, areas } = writable({}, { failing: { sync: true, local: true } });
+  const result = await storage.savePrompt('никуда');
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, 'quota exceeded');
+  assert.equal(areas.sync.prompt, undefined);
+  assert.equal(areas.local.prompt, undefined);
+  assert.equal(await storage.getPrompt(), DEFAULT);
+});
+
+test('saving a blank prompt clears the override instead of storing whitespace', async () => {
+  const { storage, areas } = writable({ sync: { prompt: 'старый' } });
+  const result = await storage.savePrompt('   ');
+  assert.deepEqual(result, { ok: true, empty: true });
+  assert.equal(areas.sync.prompt, undefined);
+  assert.equal(await storage.getPrompt(), DEFAULT);
+});
+
+test('an over-long prompt is refused before it reaches storage', async () => {
+  const { storage, areas } = writable();
+  const result = await storage.savePrompt('я'.repeat(5000));
+  assert.deepEqual(result, { ok: false, reason: 'too-long' });
+  assert.equal(areas.sync.prompt, undefined);
+});
+
+test('clearPrompt removes the key from every area so the default applies again', async () => {
+  const { storage, areas } = writable({ sync: { prompt: 'sync' }, local: { prompt: 'local' } });
+  const result = await storage.clearPrompt();
+  assert.deepEqual(result, { ok: true, empty: true });
+  assert.equal(areas.sync.prompt, undefined);
+  assert.equal(areas.local.prompt, undefined);
+  assert.equal(await storage.getPrompt(), DEFAULT);
+});
+
+test('save and clear without chrome.storage report a reason instead of throwing', async () => {
+  const page = createPage({ url: 'chrome-extension://abc/src/options.html' });
+  loadModules(page, ['src/config.js', 'src/storage.js']);
+  const { storage } = page.window.chatProvokerStorage;
+  assert.deepEqual(await storage.savePrompt('x'), { ok: false, reason: 'no-storage' });
+  assert.deepEqual(await storage.clearPrompt(), { ok: false, reason: 'no-storage' });
+});
+
 test('onPromptChanged forwards a new prompt and refuses to send the default for unrelated keys', () => {
   const { storage, listeners } = setup('старый промпт');
   const seen = [];
