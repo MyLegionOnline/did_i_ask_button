@@ -506,6 +506,7 @@
             return window.chatProvokerStorage.savePrompt(String(value));
           },
           effectivePrompt: function () { return window.chatProvokerStorage.getPrompt(); },
+          lastResult: function () { return lastExtensionResult; },
           click: function () { mounted.button.click(); return new Promise(function (resolve) { window.setTimeout(resolve, 400); }); },
           inputElement: function () { return inputEl; },
           sendElement: function () { return sendEl; },
