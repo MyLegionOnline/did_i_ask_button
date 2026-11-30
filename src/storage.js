@@ -160,6 +160,67 @@
   }
 
   /**
+   * Saves the user's prompt. Unlike reading, writing must not fail silently:
+   * the options page shows the reason, so the user knows sync refused and
+   * nothing was stored.
+   *
+   * An empty value is not stored — it clears the override instead, so the
+   * default is used again.
+   *
+   * @param {string} value raw textarea value
+   * @returns {Promise<{ok: boolean, empty?: boolean, savedIn?: string, reason?: string}>}
+   */
+  async function savePrompt(value) {
+    var text = typeof value === 'string' ? value : '';
+    if (text.trim() === '') return clearPrompt();
+
+    var max = config().PROMPT_MAX_LENGTH;
+    if (typeof max === 'number' && max > 0 && text.length > max) {
+      return { ok: false, reason: 'too-long' };
+    }
+
+    var storage = storageApi();
+    if (!storage) return { ok: false, reason: 'no-storage' };
+
+    var areas = config().STORAGE_AREAS || ['sync', 'local'];
+    var key = config().STORAGE_KEY || 'prompt';
+    var firstReason = null;
+    for (var i = 0; i < areas.length; i += 1) {
+      var area = storage[areas[i]];
+      if (!area || typeof area.set !== 'function') continue;
+      /* eslint-disable no-await-in-loop */
+      var result = await areaSet(area, key, text);
+      if (result.ok) return { ok: true, savedIn: areas[i] };
+      if (firstReason === null) firstReason = result.reason;
+    }
+    return { ok: false, reason: firstReason || 'no-storage' };
+  }
+
+  /**
+   * Removes the user's prompt from every area, so the baked-in default applies
+   * again on the next click.
+   * @returns {Promise<{ok: boolean, reason?: string}>}
+   */
+  async function clearPrompt() {
+    var storage = storageApi();
+    if (!storage) return { ok: false, reason: 'no-storage' };
+
+    var areas = config().STORAGE_AREAS || ['sync', 'local'];
+    var key = config().STORAGE_KEY || 'prompt';
+    var firstReason = null;
+    var anyDone = false;
+    for (var i = 0; i < areas.length; i += 1) {
+      var area = storage[areas[i]];
+      if (!area || typeof area.remove !== 'function') continue;
+      /* eslint-disable no-await-in-loop */
+      var result = await areaRemove(area, key);
+      if (result.ok) anyDone = true;
+      else if (firstReason === null) firstReason = result.reason;
+    }
+    return anyDone ? { ok: true, empty: true } : { ok: false, reason: firstReason || 'no-storage' };
+  }
+
+  /**
    * Watch for changes made on the options page so the next click already uses
    * the new prompt. No-op when chrome.storage is unavailable.
    * @param {(prompt: string) => void} listener
