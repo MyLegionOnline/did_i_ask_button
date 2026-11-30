@@ -62,4 +62,19 @@ function loadModules(page, names) {
   return page.window;
 }
 
-module.exports = { ROOT, createPage, loadModules, contentScriptFiles };
+/** The js scripts the options page loads, in document order. */
+function optionsPageFiles() {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const page = manifest.options_ui.page;
+  const markup = fs.readFileSync(path.join(ROOT, page), 'utf8');
+  const scripts = [];
+  const re = /<script[^>]+src="([^"]+)"/g;
+  let match = re.exec(markup);
+  while (match) {
+    scripts.push(path.posix.join(path.posix.dirname(page), match[1]));
+    match = re.exec(markup);
+  }
+  return scripts;
+}
+
+module.exports = { ROOT, createPage, loadModules, contentScriptFiles, optionsPageFiles };
