@@ -73,6 +73,24 @@ test('the page can load the artwork: it is declared as a web accessible resource
   assert.ok(!manifest.web_accessible_resources.some((entry) => entry.matches.includes('<all_urls>')));
 });
 
+test('the stylesheet actually applies through a real cascade (computed styles)', () => {
+  const dom = new JSDOM(
+    '<!doctype html><html><head><style>' + css + '</style></head><body>' +
+      '<div id="chat-provoker-root" class="chat-provoker">' +
+      '<button class="chat-provoker__button"><img class="chat-provoker__image"></button>' +
+      '</div></body></html>'
+  );
+  const { window } = dom;
+  const computed = (selector) => window.getComputedStyle(window.document.querySelector(selector));
+
+  assert.equal(computed('#chat-provoker-root').position, 'fixed');
+  assert.equal(computed('#chat-provoker-root').top, '12px');
+  assert.equal(computed('#chat-provoker-root').right, '12px');
+  assert.equal(computed('#chat-provoker-root .chat-provoker__image').width, 'auto');
+  assert.equal(computed('#chat-provoker-root .chat-provoker__image').maxWidth, 'none');
+  assert.equal(computed('#chat-provoker-root .chat-provoker__image').display, 'block');
+});
+
 test('the demo preview exists and reuses the shipped files rather than copies', () => {
   const demo = fs.readFileSync(path.join(ROOT, 'demo/button-preview.html'), 'utf8');
   for (const file of manifest.content_scripts[0].js) {
