@@ -40,6 +40,10 @@
      *  React/Vue apps enable it only after they re-render. */
     SEND_DELAY_MS: 60,
 
+    /** Re-arm delay of the floating button, so an impatient double click
+     *  cannot push the same prompt twice. */
+    CLICK_REARM_MS: 1200,
+
     /** Highest practical stacking order, so the widget stays on top. */
     Z_INDEX: 2147483000,
   });
