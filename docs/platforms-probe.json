@@ -87,7 +87,7 @@
         "url": "https://chat.deepseek.com/",
         "status": 202,
         "error": null,
-        "html_bytes": 2519,
+        "html_bytes": 2539,
         "composer_markers_in_served_html": [],
         "input_selectors_found_in_served_html": [],
         "send_selectors_found_in_served_html": []

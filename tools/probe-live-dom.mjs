@@ -21,6 +21,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 
@@ -50,15 +51,21 @@ const HOSTS = [
   'chat.z.ai',
 ];
 
-async function fetchHtml(url) {
+function fetchHtml(url) {
+  // curl rather than fetch(): Google sends more response headers than Node's
+  // undici accepts ("Headers Overflow Error"), and curl is already present.
   try {
-    const res = await fetch(url, {
-      headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'en-US,en;q=0.9' },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(25000),
-    });
-    const html = await res.text();
-    return { status: res.status, html, error: res.ok ? null : `HTTP ${res.status}` };
+    const out = execFileSync(
+      'curl',
+      ['-sS', '-L', '--max-time', '30', '-A', UA,
+       '-H', 'Accept: text/html,application/xhtml+xml', '-H', 'Accept-Language: en-US,en;q=0.9',
+       '-w', '\n%{http_code}', url],
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+    );
+    const split = out.lastIndexOf('\n');
+    const status = Number(out.slice(split + 1));
+    const html = out.slice(0, split);
+    return { status, html, error: status >= 400 ? `HTTP ${status}` : null };
   } catch (err) {
     return { status: null, html: '', error: `${err.name}: ${err.message}` };
   }
@@ -99,6 +106,13 @@ for (const host of HOSTS) {
         const send = window.chatProvokerEditor.findSendButton(window.document, adapter);
         row.input = input ? describe(input) : null;
         row.send = send ? describe(send) : null;
+        // Which selector actually matched: the adapter's own, or the generic fallback?
+        row.input_selector_hits = adapter.input.filter((sel) => { try { return window.document.querySelector(sel); } catch { return false; } });
+        row.send_selector_hits = adapter.send.filter((sel) => { try { return window.document.querySelector(sel); } catch { return false; } });
+        row.matched_by = {
+          input: row.input_selector_hits.length ? 'platform-selector' : (input ? 'generic-fallback' : 'none'),
+          send: row.send_selector_hits.length ? 'platform-selector' : (send ? 'generic-fallback' : 'none'),
+        };
       }
     } catch (err) {
       row.error = `${row.error ? row.error + ' · ' : ''}jsdom: ${err.message}`;
@@ -113,8 +127,8 @@ for (const host of HOSTS) {
     `input=${row.input ? 'found' : 'none '} send=${row.send ? 'found' : 'none '}` +
     (row.error ? `  [${row.error}]` : '')
   );
-  if (row.input) console.log(`${''.padEnd(22)} └─ input: ${row.input}`);
-  if (row.send) console.log(`${''.padEnd(22)} └─ send:  ${row.send}`);
+  if (row.input) console.log(`${''.padEnd(22)} └─ input: ${row.input}  (${row.matched_by.input})`);
+  if (row.send) console.log(`${''.padEnd(22)} └─ send:  ${row.send}  (${row.matched_by.send})`);
 }
 
 function describe(el) {
