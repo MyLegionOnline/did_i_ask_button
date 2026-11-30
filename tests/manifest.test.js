@@ -1,0 +1,122 @@
+'use strict';
+/**
+ * Ground truth for the shipped artefacts: manifest wiring, the 8 platforms,
+ * the converted artwork and the toolbar icons.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const { ROOT } = require('./helpers/dom');
+
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+
+/** Reads width/height/bit-depth/colour-type straight from the PNG header. */
+function pngHeader(file) {
+  const buf = fs.readFileSync(file);
+  assert.equal(buf.readUInt32BE(0), 0x89504e47, 'PNG signature');
+  assert.equal(buf.readUInt32BE(4), 0x0d0a1a0a, 'PNG signature');
+  assert.equal(buf.slice(12, 16).toString('ascii'), 'IHDR', 'first chunk is IHDR');
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+    bitDepth: buf[24],
+    colorType: buf[25], // 6 === truecolour with alpha
+    bytes: buf.length,
+  };
+}
+
+const EXPECTED_HOSTS = [
+  'chat.openai.com',
+  'chatgpt.com',
+  'claude.ai',
+  'gemini.google.com',
+  'perplexity.ai',
+  'chat.deepseek.com',
+  'chat.qwen.ai',
+  'tongyi.aliyun.com',
+  'kimi.com',
+  'kimi.moonshot.cn',
+  'chat.z.ai',
+];
+
+test('manifest is a valid MV3 manifest for a content-script-only extension', () => {
+  assert.equal(manifest.manifest_version, 3);
+  assert.equal(typeof manifest.name, 'string');
+  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
+  // The joke button must never open anything: no popup, no background page.
+  assert.equal(manifest.action.default_popup, undefined);
+  assert.equal(manifest.background, undefined);
+  assert.deepEqual(manifest.permissions, ['storage']);
+});
+
+test('every expected host has both a content_scripts match and a host permission', () => {
+  const matches = manifest.content_scripts[0].matches.join(' ');
+  const hostPermissions = manifest.host_permissions.join(' ');
+  for (const host of EXPECTED_HOSTS) {
+    assert.ok(matches.includes(`https://${host}/*`), `content_scripts match for ${host}`);
+    assert.ok(hostPermissions.includes(host), `host_permissions for ${host}`);
+  }
+});
+
+test('all files referenced by the manifest exist', () => {
+  const files = [
+    ...manifest.content_scripts[0].js,
+    ...manifest.content_scripts[0].css,
+    ...Object.values(manifest.icons),
+    ...Object.values(manifest.action.default_icon),
+    'src/button/button.png',
+  ];
+  for (const file of files) {
+    assert.ok(fs.existsSync(path.join(ROOT, file)), `missing ${file}`);
+  }
+});
+
+test('button.png was converted 1:1 from the source artwork: same size, RGBA, alpha kept', () => {
+  const header = pngHeader(path.join(ROOT, 'src/button/button.png'));
+  // Pixel size of the supplied .tif — no resize allowed (R-005).
+  assert.equal(header.width, 2372);
+  assert.equal(header.height, 772);
+  assert.equal(header.bitDepth, 8);
+  assert.equal(header.colorType, 6, 'colour type 6 = 8-bit RGBA, alpha channel present');
+  assert.ok(header.bytes > 1024, 'not an empty image');
+});
+
+test('toolbar icons are square PNGs at 16/48/128 and are RGBA', () => {
+  for (const size of [16, 48, 128]) {
+    const header = pngHeader(path.join(ROOT, `src/icons/icon${size}.png`));
+    assert.equal(header.width, size, `icon${size} width`);
+    assert.equal(header.height, size, `icon${size} height`);
+    assert.equal(header.colorType, 6, `icon${size} keeps an alpha channel`);
+  }
+});
+
+test('the default prompt is baked into the code', () => {
+  const config = fs.readFileSync(path.join(ROOT, 'src/config.js'), 'utf8');
+  assert.ok(
+    config.includes('Разве я просил тебя об этом где-то?'),
+    'DEFAULT_PROMPT must contain the agreed wording'
+  );
+});
+
+test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal layout', () => {
+  const own = fs.readdirSync(ROOT);
+  for (const forbidden of ['popup.html', 'popup.js', 'popup.css', 'background.js', 'content.bundle.js']) {
+    assert.ok(!own.includes(forbidden), `${forbidden} must not exist`);
+  }
+  const allowedTopLevel = new Set([
+    'manifest.json', 'README.md', 'package.json', 'package-lock.json', '.gitignore',
+    'src', 'tools', 'tests', 'docs', 'node_modules', '.git', '.legion',
+  ]);
+  for (const entry of own) {
+    assert.ok(allowedTopLevel.has(entry), `unexpected top-level entry ${entry}`);
+  }
+  // Any rocketprompt-only machinery would have to show up in the content script.
+  const content = ['src/content.js', 'src/chat-editor.js', 'src/button.js']
+    .map((file) => fs.readFileSync(path.join(ROOT, file), 'utf8'))
+    .join('\n');
+  for (const forbidden of ['toggleModal', 'prompt-main-search', 'contextMenus', 'clipboardWrite']) {
+    assert.ok(!content.includes(forbidden), `${forbidden} must not appear in the extension code`);
+  }
+});
