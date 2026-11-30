@@ -17,14 +17,20 @@ function setup(url, html) {
   return { ...page, editor: page.window.chatProvokerEditor, platform };
 }
 
-/** Counts input/change events and records clicks on an element. */
+/**
+ * Counts input/change/Enter on `element`, and clicks that originate on it.
+ * `clicks` is counted once per event at the document level (react-like) and
+ * only when the event really came from this element.
+ */
 function instrument(window, element) {
   const seen = { input: [], change: [], clicks: 0, keys: [] };
   element.addEventListener('input', (event) => seen.input.push(event));
   element.addEventListener('change', () => seen.change.push(true));
-  element.addEventListener('click', () => { seen.clicks += 1; });
   element.addEventListener('keydown', (event) => seen.keys.push(event.key));
-  window.document.addEventListener('click', () => { seen.clicks += 1; });
+  window.document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (target === element || (element.contains && element.contains(target))) seen.clicks += 1;
+  });
   return seen;
 }
 
@@ -56,10 +62,12 @@ test('ChatGPT: prompt goes into the ProseMirror composer via the editing command
   assert.equal(result.inserted, true);
   assert.equal(result.sent, true);
   assert.equal(result.method, 'send-button');
+  assert.deepEqual(result.reason, undefined);
   assert.equal(composer.textContent, PROMPT);
   assert.equal(execCalls, 1, 'execCommand path, not innerHTML');
-  assert.ok(composerEvents.input.length >= 1, 'input event dispatched for React');
-  assert.equal(buttonEvents.clicks, 1, 'the Send button was clicked once');
+  assert.equal(composerEvents.input.length, 1, 'input event dispatched for React');
+  assert.equal(composerEvents.change.length, 1, 'change event dispatched too');
+  assert.equal(buttonEvents.clicks, 1, 'the Send button was clicked exactly once');
 });
 
 test('textarea sites (DeepSeek/Qwen/Z.ai): native value setter plus input event', async () => {
@@ -73,23 +81,23 @@ test('textarea sites (DeepSeek/Qwen/Z.ai): native value setter plus input event'
     const send = window.document.querySelector('button');
 
     // The native setter must be used, otherwise React keeps its own state.
-    const protoSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
     let nativeSetterUsed = false;
     Object.defineProperty(window.HTMLTextAreaElement.prototype, 'value', {
       configurable: true,
       get() { return textarea.__value; },
       set(value) { nativeSetterUsed = true; textarea.__value = value; },
     });
-    void protoSetter;
 
-    const seen = instrument(window, textarea);
+    const composerEvents = instrument(window, textarea);
+    const sendEvents = instrument(window, send);
     const result = await editor.sendPrompt(PROMPT, { platform, global: window, delayMs: 0 });
 
     assert.equal(result.ok, true, url);
     assert.equal(result.method, 'send-button', url);
     assert.equal(nativeSetterUsed, true, `${url}: native setter path`);
-    assert.equal(seen.input.length >= 1, true, `${url}: input event fired`);
-    assert.equal(instrument(window, send).clicks >= 1, true, `${url}: Send clicked`);
+    assert.equal(composerEvents.input.length, 1, `${url}: input event fired`);
+    assert.equal(textarea.value, PROMPT, url);
+    assert.equal(sendEvents.clicks, 1, `${url}: Send clicked once`);
   }
 });
 
@@ -173,12 +181,16 @@ test('a disabled Send button is skipped in favour of the next usable one', async
       '<div role="button" aria-label="Send" aria-disabled="true"></div>' +
       '<button aria-label="Send"></button>'
   );
+  const disabled = window.document.querySelector('[aria-disabled="true"]');
   const enabled = window.document.querySelector('button');
-  const seen = instrument(window, enabled);
+  const disabledEvents = instrument(window, disabled);
+  const enabledEvents = instrument(window, enabled);
+
   const result = await editor.sendPrompt(PROMPT, { platform, global: window, delayMs: 0 });
 
   assert.equal(result.method, 'send-button');
-  assert.equal(seen.clicks, 1);
+  assert.equal(disabledEvents.clicks, 0, 'the disabled control must never be clicked');
+  assert.equal(enabledEvents.clicks, 1);
 });
 
 test('failures are reported, never silent: empty prompt and missing composer', async () => {
