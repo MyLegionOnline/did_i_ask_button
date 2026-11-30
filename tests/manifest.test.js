@@ -51,6 +51,28 @@ test('manifest is a valid MV3 manifest for a content-script-only extension', () 
   assert.deepEqual(manifest.permissions, ['storage']);
 });
 
+test('the manifest loads in Chrome: no key that would make chrome://extensions reject it', () => {
+  // default_locale without a matching _locales folder is a hard load error.
+  if (manifest.default_locale !== undefined) {
+    assert.ok(
+      fs.existsSync(path.join(ROOT, '_locales', manifest.default_locale)),
+      `_locales/${manifest.default_locale} must exist when default_locale is set`
+    );
+  }
+  const raw = fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8');
+  assert.equal(JSON.parse(raw).name, manifest.name, 'manifest.json parses');
+  assert.ok(!raw.includes('//'), 'no JSON comments in manifest.json');
+});
+
+test('the floating widget only shows on the supported sites, never on <all_urls>', () => {
+  const matches = manifest.content_scripts[0].matches;
+  assert.ok(!matches.includes('<all_urls>'));
+  for (const entry of matches) {
+    assert.match(entry, /^https:\/\/[a-z0-9.*-]+\/\*$/, `odd match pattern ${entry}`);
+  }
+  assert.equal(new Set(matches).size, matches.length, 'no duplicate match patterns');
+});
+
 test('every expected host has both a content_scripts match and a host permission', () => {
   const matches = manifest.content_scripts[0].matches.join(' ');
   const hostPermissions = manifest.host_permissions.join(' ');
