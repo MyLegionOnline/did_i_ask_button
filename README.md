@@ -100,8 +100,10 @@ src/button/button.png      картинка кнопки: исходный фа�
 src/icons/icon16|48|128.png  иконки расширения (техническое требование Chrome)
 tools/convert-button.py    скрипт конвертации .tif → .png 1:1 с проверкой пикселей
 tools/make-icons.py        скрипт получения иконок из исходной картинки
+tools/render-placement.py  скрипт-доказательство размещения кнопки на странице
 tests/                     юнит-тесты (node:test + jsdom)
-demo/button-preview.html   статичный предпросмотр внешнего вида кнопки
+demo/button-preview.html   статичный предпросмотр внешнего вида и поведения кнопки
+docs/button-placement.png  доказательство: кнопка поверх макета страницы, размер 1:1
 ```
 
 Кода rocketprompt в репозитории нет: ни `popup.html/js`, ни `background.js`,
