@@ -1,0 +1,190 @@
+#!/usr/bin/env node
+/**
+ * Runs tests/harness.html headlessly (jsdom) and prints the evidence recorded in
+ * docs/verification.md.
+ *
+ * The stand itself is the deliverable; this script only drives it so the result
+ * can be reproduced with one command:
+ *
+ *     node tools/verify-harness.mjs
+ *
+ * Exit code 0 = every scenario passed.
+ *
+ * What this can and cannot prove: jsdom has no layout engine and no image
+ * decoder, so the stand reports 0x0 boxes and naturalWidth 0 here. The pixel
+ * size, the alpha channel and the top-right position are therefore checked in a
+ * real browser (see docs/verification.md) and against the PNG header.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const HARNESS = path.join(ROOT, 'tests', 'harness.html');
+const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+const CONFIG_SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'config.js'), 'utf8');
+const DEFAULT_PROMPT = /DEFAULT_PROMPT\s*=\s*'([^']*)'/.exec(CONFIG_SOURCE)[1];
+
+const results = [];
+let failures = 0;
+
+function record(scenario, expected, actual) {
+  const ok = expected === actual;
+  if (!ok) failures += 1;
+  results.push({ scenario, expected, actual, ok });
+  return ok;
+}
+
+function recordTrue(scenario, actual, expected = 'yes') {
+  return record(scenario, expected, actual ? 'yes' : 'no');
+}
+
+/** Opens the stand with the given query string and waits for it to settle. */
+async function openHarness(query = '') {
+  const file = `file://${HARNESS}${query ? `?${query}` : ''}`;
+  const dom = await JSDOM.fromFile(HARNESS, {
+    url: file,
+    runScripts: 'dangerously',
+    resources: 'usable',
+    pretendToBeVisual: true,
+  });
+  const { window } = dom;
+  await new Promise((resolve) => {
+    if (window.chatProvokerHarness) resolve();
+    else window.addEventListener('load', resolve, { once: true });
+  });
+  if (!window.chatProvokerHarness) throw new Error(`the stand did not initialise: ${file}`);
+  return dom;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/* -------------------------------------------------------------------------- *
+ * 1. Default prompt with an empty store.
+ * -------------------------------------------------------------------------- */
+{
+  const dom = await openHarness('platform=chatgpt');
+  const { window } = dom;
+  const h = window.chatProvokerHarness;
+  await h.setStored('');
+  await sleep(20);
+  const effective = await h.effectivePrompt();
+  record('stand / empty storage → effective prompt', DEFAULT_PROMPT, effective);
+  const before = h.sentTexts().length;
+  await h.click();
+  recordTrue('stand / click inserted text into the composer', h.state.inserts > 0);
+  record('stand / click sent exactly one message', before + 1, h.sentTexts().length);
+  record('stand / the sent text is the baked-in default', DEFAULT_PROMPT, h.lastSent());
+  record('stand / submission went through the Send button', 'send-button', h.state.method);
+  dom.window.close();
+}
+
+/* -------------------------------------------------------------------------- *
+ * 2. A prompt saved in the options page is the one that gets sent.
+ * -------------------------------------------------------------------------- */
+{
+  const dom = await openHarness('platform=claude');
+  const { window } = dom;
+  const h = window.chatProvokerHarness;
+  const custom = 'Ты уверен, что это моя идея?';
+  const saved = await h.setStored(custom);
+  record('stand / saving a custom prompt reports success', true, saved.ok === true);
+  record('stand / saved prompt is read back from storage', custom, await h.effectivePrompt());
+  await h.click();
+  record('stand / the sent text is the saved prompt', custom, h.lastSent());
+  dom.window.close();
+}
+
+/* -------------------------------------------------------------------------- *
+ * 3. Clearing the store falls back to the default again.
+ * -------------------------------------------------------------------------- */
+{
+  const dom = await openHarness('platform=gemini');
+  const { window } = dom;
+  const h = window.chatProvokerHarness;
+  await h.setStored('временный промпт');
+  const cleared = await window.chatProvokerStorage.clearPrompt();
+  record('stand / clearing the store reports success', true, cleared.ok === true);
+  record('stand / after clearing the default applies again', DEFAULT_PROMPT, await h.effectivePrompt());
+  await h.click();
+  record('stand / the message sent after clearing is the default', DEFAULT_PROMPT, h.lastSent());
+  dom.window.close();
+}
+
+/* -------------------------------------------------------------------------- *
+ * 4. The widget itself: mounted once, from the packaged PNG, fixed top-right.
+ * -------------------------------------------------------------------------- */
+{
+  const dom = await openHarness('platform=chatgpt');
+  const { window } = dom;
+  const doc = window.document;
+  const roots = doc.querySelectorAll('#chat-provoker-root');
+  record('stand / exactly one widget is mounted', 1, roots.length);
+  const image = doc.querySelector('#chat-provoker-button img');
+  recordTrue('stand / the button is an <img>', Boolean(image));
+  record(
+    'stand / the artwork URL points at the packaged PNG',
+    '../src/button/button.png',
+    image && image.getAttribute('src')
+  );
+
+  const css = fs.readFileSync(path.join(ROOT, 'src', 'button.css'), 'utf8');
+  const rootRule = /#chat-provoker-root\.chat-provoker\s*\{([^}]*)\}/.exec(css)[1];
+  recordTrue('stand / CSS pins the widget with position: fixed', /position:\s*fixed/.test(rootRule));
+  recordTrue('stand / CSS pins the widget to the top-right corner', /top:\s*12px/.test(rootRule) && /right:\s*12px/.test(rootRule));
+  recordTrue('stand / CSS keeps the artwork at its intrinsic size', /width:\s*auto/.test(css) && /height:\s*auto/.test(css));
+  recordTrue('stand / no popup and no background page in the manifest', MANIFEST.action.default_popup === undefined && MANIFEST.background === undefined);
+  dom.window.close();
+}
+
+/* -------------------------------------------------------------------------- *
+ * 5. Every supported platform has a working adapter on the stand.
+ * -------------------------------------------------------------------------- */
+const platformIds = MANIFEST.content_scripts[0].matches
+  .map((pattern) => pattern.replace(/^https:\/\//, '').replace(/\/\*$/, ''))
+  .filter((host, index, all) => all.indexOf(host) === index)
+  .map((host) => {
+    const known = {
+      'chat.openai.com': 'chatgpt',
+      'chatgpt.com': 'chatgpt',
+      'claude.ai': 'claude',
+      'gemini.google.com': 'gemini',
+      'www.perplexity.ai': 'perplexity',
+      'perplexity.ai': 'perplexity',
+      'chat.deepseek.com': 'deepseek',
+      'chat.qwen.ai': 'qwen',
+      'tongyi.aliyun.com': 'qwen',
+      'kimi.com': 'kimi',
+      'www.kimi.com': 'kimi',
+      'kimi.moonshot.cn': 'kimi',
+      'chat.z.ai': 'zai',
+    };
+    return known[host];
+  })
+  .filter((id, index, all) => id && all.indexOf(id) === index);
+
+for (const id of platformIds) {
+  const dom = await openHarness(`platform=${id}`);
+  const { window } = dom;
+  const h = window.chatProvokerHarness;
+  await h.setStored('');
+  await h.click();
+  record(`stand / ${id}: the click inserts text`, true, h.state.inserts > 0);
+  record(`stand / ${id}: the click submits through Send`, 'send-button', h.state.method);
+  record(`stand / ${id}: the sent text is the prompt`, DEFAULT_PROMPT, h.lastSent());
+  dom.window.close();
+}
+
+/* -------------------------------------------------------------------------- *
+ * Report
+ * -------------------------------------------------------------------------- */
+const width = results.reduce((max, row) => Math.max(max, row.scenario.length), 20);
+console.log(`${'SCENARIO'.padEnd(width)}  RESULT`);
+console.log('-'.repeat(width + 8));
+for (const row of results) {
+  console.log(`${row.scenario.padEnd(width)}  ${row.ok ? 'PASS' : `FAIL (expected ${JSON.stringify(row.expected)}, got ${JSON.stringify(row.actual)})`}`);
+}
+console.log('-'.repeat(width + 8));
+console.log(`${results.length - failures}/${results.length} scenarios passed`);
+process.exit(failures === 0 ? 0 : 1);
