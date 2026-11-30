@@ -9,9 +9,8 @@
   'use strict';
 
   /**
-   * The prompt baked into the code. Used whenever chrome.storage holds
-   * nothing (or only whitespace). See item 5 of the task and the follow-up
-   * settings task, which may override it from the options page.
+   * The prompt baked into the code. Used whenever chrome.storage holds nothing
+   * (or only whitespace); the options page (src/options.html) can override it.
    * @type {string}
    */
   var DEFAULT_PROMPT = 'Разве я просил тебя об этом где-то?';
@@ -21,6 +20,11 @@
 
     /** chrome.storage key that holds the user's own prompt. */
     STORAGE_KEY: 'prompt',
+
+    /** Longest prompt the settings page accepts. Keeps a Cyrillic prompt well
+     *  inside the chrome.storage.sync per-item quota (8 KB, UTF-8 counted),
+     *  and the page falls back to chrome.storage.local when sync refuses. */
+    PROMPT_MAX_LENGTH: 2000,
 
     /** Storage areas read in this order; the first hit wins. */
     STORAGE_AREAS: ['sync', 'local'],
