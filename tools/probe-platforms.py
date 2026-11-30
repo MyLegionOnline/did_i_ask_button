@@ -78,6 +78,18 @@ def fetch(url: str) -> tuple[int | None, str, str | None]:
         return None, "", f"{type(err).__name__}: {err}"
 
 
+MARKERS = {
+    "chatgpt": ["prompt-textarea", 'data-testid="send-button"', "ProseMirror"],
+    "claude": ["ProseMirror", 'aria-label="Send message"'],
+    "gemini": ["ql-editor", "rich-textarea"],
+    "perplexity": ["ask-input", "data-lexical-editor"],
+    "deepseek": ["chat-input"],
+    "qwen": ["chat-input", "text-area-box-web", "send-message-button"],
+    "kimi": ["chat-input-editor", "data-lexical-editor"],
+    "zai": ["chat-input", "send-message-button"],
+}
+
+
 def static_hit(html: str, selector: str) -> bool:
     """Cheap static check: does the served HTML carry the selector's key marker?"""
     if not html:
@@ -108,30 +120,35 @@ def main(argv: list[str] | None = None) -> int:
 
     results = []
     for platform in platforms_from_source():
-        host = platform["hosts"][0]
-        url = f"https://{host}/"
-        status, html, error = fetch(url)
-        input_hits = [s for s in platform["input"] if static_hit(html, s)]
-        send_hits = [s for s in platform["send"] if static_hit(html, s)]
-        row = {
-            "id": platform["id"],
-            "label": platform["label"],
-            "host": host,
-            "url": url,
-            "status": status,
-            "error": error,
-            "html_bytes": len(html),
-            "input_selectors_found_in_served_html": input_hits,
-            "send_selectors_found_in_served_html": send_hits,
-        }
-        results.append(row)
-        print(
-            f"{platform['label']:<16} {host:<22} HTTP {str(status):<5} "
-            f"html={len(html):>7}B  composer-in-static-html: "
-            f"{'yes' if input_hits else 'no':<3}  send: {'yes' if send_hits else 'no'}"
+        hosts = []
+        for host in platform["hosts"]:
+            url = f"https://{host}/"
+            status, html, error = fetch(url)
+            markers = [m for m in MARKERS.get(platform["id"], []) if m in html]
+            input_hits = [s for s in platform["input"] if static_hit(html, s)]
+            send_hits = [s for s in platform["send"] if static_hit(html, s)]
+            hosts.append(
+                {
+                    "host": host,
+                    "url": url,
+                    "status": status,
+                    "error": error,
+                    "html_bytes": len(html),
+                    "composer_markers_in_served_html": markers,
+                    "input_selectors_found_in_served_html": input_hits,
+                    "send_selectors_found_in_served_html": send_hits,
+                }
+            )
+            print(
+                f"{platform['label']:<16} {host:<22} HTTP {str(status):<5} "
+                f"html={len(html):>7}B  composer-marker: "
+                f"{'yes' if markers else 'no':<3}  {','.join(markers) or '-'}"
+            )
+            if error:
+                print(f"{'':16} └─ {error}")
+        results.append(
+            {"id": platform["id"], "label": platform["label"], "hosts": hosts}
         )
-        if error:
-            print(f"{'':16} └─ {error}")
 
     if args.json:
         Path(args.json).write_text(

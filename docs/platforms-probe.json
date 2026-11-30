@@ -2,89 +2,166 @@
   {
     "id": "chatgpt",
     "label": "ChatGPT",
-    "host": "chat.openai.com",
-    "url": "https://chat.openai.com/",
-    "status": 200,
-    "error": null,
-    "html_bytes": 399988,
-    "input_selectors_found_in_served_html": [],
-    "send_selectors_found_in_served_html": []
+    "hosts": [
+      {
+        "host": "chat.openai.com",
+        "url": "https://chat.openai.com/",
+        "status": 200,
+        "error": null,
+        "html_bytes": 399988,
+        "composer_markers_in_served_html": [],
+        "input_selectors_found_in_served_html": [],
+        "send_selectors_found_in_served_html": []
+      },
+      {
+        "host": "chatgpt.com",
+        "url": "https://chatgpt.com/",
+        "status": 200,
+        "error": null,
+        "html_bytes": 399988,
+        "composer_markers_in_served_html": [],
+        "input_selectors_found_in_served_html": [],
+        "send_selectors_found_in_served_html": []
+      }
+    ]
   },
   {
     "id": "claude",
     "label": "Claude",
-    "host": "claude.ai",
-    "url": "https://claude.ai/",
-    "status": 403,
-    "error": "HTTP 403 Forbidden",
-    "html_bytes": 5602,
-    "input_selectors_found_in_served_html": [],
-    "send_selectors_found_in_served_html": []
+    "hosts": [
+      {
+        "host": "claude.ai",
+        "url": "https://claude.ai/",
+        "status": 403,
+        "error": "HTTP 403 Forbidden",
+        "html_bytes": 5602,
+        "composer_markers_in_served_html": [],
+        "input_selectors_found_in_served_html": [],
+        "send_selectors_found_in_served_html": []
+      }
+    ]
   },
   {
     "id": "gemini",
     "label": "Google Gemini",
-    "host": "gemini.google.com",
-    "url": "https://gemini.google.com/",
-    "status": 200,
-    "error": null,
-    "html_bytes": 399583,
-    "input_selectors_found_in_served_html": [],
-    "send_selectors_found_in_served_html": []
+    "hosts": [
+      {
+        "host": "gemini.google.com",
+        "url": "https://gemini.google.com/",
+        "status": 200,
+        "error": null,
+        "html_bytes": 399583,
+        "composer_markers_in_served_html": [
+          "ql-editor",
+          "rich-textarea"
+        ],
+        "input_selectors_found_in_served_html": [],
+        "send_selectors_found_in_served_html": []
+      }
+    ]
   },
   {
     "id": "perplexity",
     "label": "Perplexity",
-    "host": "perplexity.ai",
-    "url": "https://perplexity.ai/",
-    "status": 200,
-    "error": null,
-    "html_bytes": 21132,
-    "input_selectors_found_in_served_html": [],
-    "send_selectors_found_in_served_html": []
+    "hosts": [
+      {
+        "host": "perplexity.ai",
+        "url": "https://perplexity.ai/",
+        "status": 200,
+        "error": null,
+        "html_bytes": 21132,
+        "composer_markers_in_served_html": [
+          "ask-input"
+        ],
+        "input_selectors_found_in_served_html": [],
+        "send_selectors_found_in_served_html": []
+      }
+    ]
   },
   {
     "id": "deepseek",
     "label": "DeepSeek",
-    "host": "chat.deepseek.com",
-    "url": "https://chat.deepseek.com/",
-    "status": 202,
-    "error": null,
-    "html_bytes": 2519,
-    "input_selectors_found_in_served_html": [],
-    "send_selectors_found_in_served_html": []
+    "hosts": [
+      {
+        "host": "chat.deepseek.com",
+        "url": "https://chat.deepseek.com/",
+        "status": 202,
+        "error": null,
+        "html_bytes": 2519,
+        "composer_markers_in_served_html": [],
+        "input_selectors_found_in_served_html": [],
+        "send_selectors_found_in_served_html": []
+      }
+    ]
   },
   {
     "id": "qwen",
     "label": "Qwen / Tongyi",
-    "host": "chat.qwen.ai",
-    "url": "https://chat.qwen.ai/",
-    "status": 200,
-    "error": null,
-    "html_bytes": 8235,
-    "input_selectors_found_in_served_html": [],
-    "send_selectors_found_in_served_html": []
+    "hosts": [
+      {
+        "host": "chat.qwen.ai",
+        "url": "https://chat.qwen.ai/",
+        "status": 200,
+        "error": null,
+        "html_bytes": 8235,
+        "composer_markers_in_served_html": [],
+        "input_selectors_found_in_served_html": [],
+        "send_selectors_found_in_served_html": []
+      },
+      {
+        "host": "tongyi.aliyun.com",
+        "url": "https://tongyi.aliyun.com/",
+        "status": 200,
+        "error": null,
+        "html_bytes": 159578,
+        "composer_markers_in_served_html": [],
+        "input_selectors_found_in_served_html": [],
+        "send_selectors_found_in_served_html": [
+          "button#send-message-button"
+        ]
+      }
+    ]
   },
   {
     "id": "kimi",
     "label": "Kimi",
-    "host": "kimi.com",
-    "url": "https://kimi.com/",
-    "status": 200,
-    "error": null,
-    "html_bytes": 76900,
-    "input_selectors_found_in_served_html": [],
-    "send_selectors_found_in_served_html": []
+    "hosts": [
+      {
+        "host": "kimi.com",
+        "url": "https://kimi.com/",
+        "status": 200,
+        "error": null,
+        "html_bytes": 76900,
+        "composer_markers_in_served_html": [],
+        "input_selectors_found_in_served_html": [],
+        "send_selectors_found_in_served_html": []
+      },
+      {
+        "host": "kimi.moonshot.cn",
+        "url": "https://kimi.moonshot.cn/",
+        "status": 200,
+        "error": null,
+        "html_bytes": 76900,
+        "composer_markers_in_served_html": [],
+        "input_selectors_found_in_served_html": [],
+        "send_selectors_found_in_served_html": []
+      }
+    ]
   },
   {
     "id": "zai",
     "label": "Z.ai",
-    "host": "chat.z.ai",
-    "url": "https://chat.z.ai/",
-    "status": 200,
-    "error": null,
-    "html_bytes": 25272,
-    "input_selectors_found_in_served_html": [],
-    "send_selectors_found_in_served_html": []
+    "hosts": [
+      {
+        "host": "chat.z.ai",
+        "url": "https://chat.z.ai/",
+        "status": 200,
+        "error": null,
+        "html_bytes": 25272,
+        "composer_markers_in_served_html": [],
+        "input_selectors_found_in_served_html": [],
+        "send_selectors_found_in_served_html": []
+      }
+    ]
   }
 ]
