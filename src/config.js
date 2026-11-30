@@ -9,9 +9,8 @@
   'use strict';
 
   /**
-   * The prompt baked into the code. Used whenever chrome.storage holds
-   * nothing (or only whitespace). See item 5 of the task and the follow-up
-   * settings task, which may override it from the options page.
+   * The prompt baked into the code. Used whenever chrome.storage holds nothing
+   * (or only whitespace); the options page (src/options.html) can override it.
    * @type {string}
    */
   var DEFAULT_PROMPT = 'Разве я просил тебя об этом где-то?';
