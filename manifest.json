@@ -62,6 +62,10 @@
       "128": "src/icons/icon128.png"
     }
   },
+  "options_ui": {
+    "page": "src/options.html",
+    "open_in_tab": true
+  },
   "web_accessible_resources": [
     {
       "resources": ["src/button/button.png"],
