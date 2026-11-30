@@ -179,6 +179,47 @@ for (const id of platformIds) {
 }
 
 /* -------------------------------------------------------------------------- *
+ * 6. R-004 host coverage: the real content script mounts on all eight domains.
+ *    (The extension runs in Chrome; here each host URL is loaded into jsdom and
+ *    src/content.js is executed exactly as manifest.json lists it.)
+ * -------------------------------------------------------------------------- */
+const { createPage, loadModules } = await import('./helpers/dom.js');
+const hosts = [
+  'chat.openai.com',
+  'chatgpt.com',
+  'claude.ai',
+  'gemini.google.com',
+  'www.perplexity.ai',
+  'perplexity.ai',
+  'chat.deepseek.com',
+  'chat.qwen.ai',
+  'tongyi.aliyun.com',
+  'kimi.com',
+  'www.kimi.com',
+  'kimi.moonshot.cn',
+  'chat.z.ai',
+];
+const mountByPlatform = new Map();
+for (const host of hosts) {
+  const page = createPage({ url: `https://${host}/`, html: '<div class="ProseMirror" contenteditable="true"></div><textarea></textarea><button aria-label="Send"></button>' });
+  page.window.chrome = {
+    runtime: { getURL: (p) => `chrome-extension://abc123/${p}` },
+    storage: {
+      sync: { get: (keys, cb) => cb({}) },
+      local: { get: (keys, cb) => cb({}) },
+      onChanged: { addListener: () => {} },
+    },
+  };
+  loadModules(page);
+  const mounted = Boolean(page.window.document.getElementById('chat-provoker-root'));
+  const adapter = page.window.chatProvokerPlatforms.findPlatform(host);
+  mountByPlatform.set(adapter ? adapter.id : host, mounted);
+  record(`host coverage / ${host}: content script mounts the button`, true, mounted);
+  page.dom.window.close();
+}
+record('host coverage / every adapter mounted on every domain', 'yes', [...mountByPlatform.values()].every(Boolean) ? 'yes' : 'no');
+
+/* -------------------------------------------------------------------------- *
  * Report
  * -------------------------------------------------------------------------- */
 const width = results.reduce((max, row) => Math.max(max, row.scenario.length), 20);
