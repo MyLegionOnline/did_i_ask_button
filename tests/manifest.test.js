@@ -129,7 +129,7 @@ test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal 
   }
   const allowedTopLevel = new Set([
     'manifest.json', 'README.md', 'package.json', 'package-lock.json', '.gitignore',
-    'src', 'tools', 'tests', 'docs', 'node_modules', '.git', '.legion',
+    'src', 'tools', 'tests', 'docs', 'demo', 'node_modules', '.git', '.legion',
   ]);
   for (const entry of own) {
     assert.ok(allowedTopLevel.has(entry), `unexpected top-level entry ${entry}`);
