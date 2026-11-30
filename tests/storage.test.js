@@ -98,54 +98,14 @@ test('outside an extension (no chrome.storage) the default is used', async () =>
 /** Loads config + storage with a writable fake chrome.storage. */
 function writable(initial = {}, options = {}) {
   const page = createPage({ url: 'chrome-extension://abc/src/options.html' });
-  const areas = { sync: { ...(initial.sync || {}) }, local: { ...(initial.local || {}) } };
-  const listeners = [];
-  const failing = options.failing || {};
-  const lastErrors = options.lastErrors || {};
-
-  const area = (name) => ({
-    get: (keys, cb) => {
-      const out = {};
-      keys.forEach((key) => {
-        if (Object.prototype.hasOwnProperty.call(areas[name], key)) out[key] = areas[name][key];
-      });
-      cb(out);
-    },
-    set: (items, cb) => {
-      if (failing[name]) {
-        Object.assign(areas[name], items);
-        page.window.chrome.runtime.lastError = { message: lastErrors[name] || 'quota exceeded' };
-        cb();
-        delete page.window.chrome.runtime.lastError;
-        return;
-      }
-      Object.assign(areas[name], items);
-      cb();
-    },
-    remove: (key, cb) => {
-      if (failing[name]) {
-        delete areas[name][key];
-        page.window.chrome.runtime.lastError = { message: lastErrors[name] || 'quota exceeded' };
-        cb();
-        delete page.window.chrome.runtime.lastError;
-        return;
-      }
-      delete areas[name][key];
-      cb();
-    },
-  });
-
-  page.window.chrome = {
-    runtime: { getURL: (p) => `chrome-extension://abc/${p}` },
-    storage: {
-      sync: area('sync'),
-      local: area('local'),
-      onChanged: { addListener: (fn) => listeners.push(fn) },
-    },
-  };
-
+  const fake = installChromeStorage(page, { initial, ...options });
   loadModules(page, ['src/config.js', 'src/storage.js']);
-  return { ...page, storage: page.window.chatProvokerStorage, areas, listeners };
+  return {
+    ...page,
+    storage: page.window.chatProvokerStorage,
+    areas: fake.areas,
+    listeners: fake.listeners,
+  };
 }
 
 test('a saved prompt is written to sync and then read back verbatim', async () => {
