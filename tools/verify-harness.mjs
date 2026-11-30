@@ -183,7 +183,7 @@ for (const id of platformIds) {
  *    (The extension runs in Chrome; here each host URL is loaded into jsdom and
  *    src/content.js is executed exactly as manifest.json lists it.)
  * -------------------------------------------------------------------------- */
-const { createPage, loadModules } = await import('./helpers/dom.js');
+const { createPage, loadModules } = await import(pathToFileURL(path.join(ROOT, 'tests', 'helpers', 'dom.js')).href);
 const hosts = [
   'chat.openai.com',
   'chatgpt.com',
