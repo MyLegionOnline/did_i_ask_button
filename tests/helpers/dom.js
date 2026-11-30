@@ -9,7 +9,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { JSDOM } = require('jsdom');
 
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', '..');
 
 /** The js scripts of the single content_scripts entry, in order. */
 function contentScriptFiles() {
