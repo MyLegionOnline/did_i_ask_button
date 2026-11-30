@@ -112,7 +112,7 @@ function writable(initial = {}, options = {}) {
 test('a saved prompt is written to sync and then read back verbatim', async () => {
   const { storage, areas } = writable();
   const result = await storage.savePrompt('Моя версия промпта');
-  assert.deepEqual(result, { ok: true, savedIn: 'sync' });
+  assert.deepEqual({ ...result }, { ok: true, savedIn: 'sync' });
   assert.equal(areas.sync.prompt, 'Моя версия промпта');
   assert.equal(await storage.getPrompt(), 'Моя версия промпта');
 
@@ -123,9 +123,23 @@ test('a saved prompt is written to sync and then read back verbatim', async () =
 test('a sync failure falls back to local and reports where it landed', async () => {
   const { storage, areas } = writable({}, { failing: { sync: true } });
   const result = await storage.savePrompt('в local');
-  assert.deepEqual(result, { ok: true, savedIn: 'local' });
+  assert.deepEqual({ ...result }, { ok: true, savedIn: 'local' });
   assert.equal(areas.local.prompt, 'в local');
   assert.equal(await storage.getPrompt(), 'в local');
+});
+
+test('a stale value in a refusing area never shadows the newly saved prompt', async () => {
+  // sync still holds the old prompt but now rejects writes: the new one lands
+  // in local, and reading must return the new one, not the stale sync value.
+  const { storage, areas } = writable(
+    { sync: { prompt: 'старый' } },
+    { failing: { sync: { set: true } } }
+  );
+  const result = await storage.savePrompt('новый');
+  assert.deepEqual({ ...result }, { ok: true, savedIn: 'local' });
+  assert.equal(areas.local.prompt, 'новый');
+  assert.equal(areas.sync.prompt, undefined, 'the stale sync value was removed');
+  assert.equal(await storage.getPrompt(), 'новый');
 });
 
 test('saving fails loudly when every area refuses, and stores nothing', async () => {
@@ -141,7 +155,7 @@ test('saving fails loudly when every area refuses, and stores nothing', async ()
 test('saving a blank prompt clears the override instead of storing whitespace', async () => {
   const { storage, areas } = writable({ sync: { prompt: 'старый' } });
   const result = await storage.savePrompt('   ');
-  assert.deepEqual(result, { ok: true, empty: true });
+  assert.deepEqual({ ...result }, { ok: true, empty: true });
   assert.equal(areas.sync.prompt, undefined);
   assert.equal(await storage.getPrompt(), DEFAULT);
 });
@@ -149,14 +163,14 @@ test('saving a blank prompt clears the override instead of storing whitespace', 
 test('an over-long prompt is refused before it reaches storage', async () => {
   const { storage, areas } = writable();
   const result = await storage.savePrompt('я'.repeat(5000));
-  assert.deepEqual(result, { ok: false, reason: 'too-long' });
+  assert.deepEqual({ ...result }, { ok: false, reason: 'too-long' });
   assert.equal(areas.sync.prompt, undefined);
 });
 
 test('clearPrompt removes the key from every area so the default applies again', async () => {
   const { storage, areas } = writable({ sync: { prompt: 'sync' }, local: { prompt: 'local' } });
   const result = await storage.clearPrompt();
-  assert.deepEqual(result, { ok: true, empty: true });
+  assert.deepEqual({ ...result }, { ok: true, empty: true });
   assert.equal(areas.sync.prompt, undefined);
   assert.equal(areas.local.prompt, undefined);
   assert.equal(await storage.getPrompt(), DEFAULT);
@@ -166,8 +180,8 @@ test('save and clear without chrome.storage report a reason instead of throwing'
   const page = createPage({ url: 'chrome-extension://abc/src/options.html' });
   loadModules(page, ['src/config.js', 'src/storage.js']);
   const storage = page.window.chatProvokerStorage;
-  assert.deepEqual(await storage.savePrompt('x'), { ok: false, reason: 'no-storage' });
-  assert.deepEqual(await storage.clearPrompt(), { ok: false, reason: 'no-storage' });
+  assert.deepEqual({ ...(await storage.savePrompt('x')) }, { ok: false, reason: 'no-storage' });
+  assert.deepEqual({ ...(await storage.clearPrompt()) }, { ok: false, reason: 'no-storage' });
 });
 
 test('onPromptChanged forwards a new prompt and refuses to send the default for unrelated keys', () => {

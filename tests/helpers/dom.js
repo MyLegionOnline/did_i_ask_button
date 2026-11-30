@@ -64,8 +64,8 @@ function loadModules(page, names) {
 
 /** The js scripts the options page loads, in document order. */
 function optionsPageFiles() {
-  const html = fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8');
-  const page = JSON.parse(html).options_ui.page;
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const page = manifest.options_ui.page;
   const markup = fs.readFileSync(path.join(ROOT, page), 'utf8');
   const scripts = [];
   const re = /<script[^>]+src="([^"]+)"/g;

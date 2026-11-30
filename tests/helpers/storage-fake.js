@@ -8,8 +8,9 @@
 /**
  * @param {object} [options]
  * @param {{sync?: object, local?: object}} [options.initial] pre-filled areas
- * @param {{sync?: boolean, local?: boolean}} [options.failing] areas whose
- *        set/remove fails and sets chrome.runtime.lastError
+ * @param {{sync?: (boolean|{set?: boolean, remove?: boolean}),
+ *          local?: (boolean|{set?: boolean, remove?: boolean})}} [options.failing]
+ *        areas (or single operations) that fail and set chrome.runtime.lastError
  * @param {{sync?: string, local?: string}} [options.lastErrors] error messages
  */
 function createStorageFake(options = {}) {
@@ -19,9 +20,16 @@ function createStorageFake(options = {}) {
   };
   const failing = options.failing || {};
   const lastErrors = options.lastErrors || {};
+
+  /** true when the named area (or the named operation) is set to fail. */
+  function fails(name, operation) {
+    const flag = failing[name];
+    if (flag === undefined || flag === null || flag === false) return false;
+    if (flag === true) return true;
+    return flag[operation] === true;
+  }
   const listeners = [];
   let lastError = null;
-  let onWrite = null;
 
   const runtime = { getURL: (path) => `chrome-extension://abc/${path}` };
   Object.defineProperty(runtime, 'lastError', {
@@ -39,27 +47,23 @@ function createStorageFake(options = {}) {
         cb(out);
       },
       set(items, cb) {
-        if (failing[name]) {
+        if (fails(name, 'set')) {
           lastError = { message: lastErrors[name] || 'quota exceeded' };
-          if (onWrite) onWrite(name, items);
           cb();
           lastError = null;
           return;
         }
         Object.assign(areas[name], items);
-        if (onWrite) onWrite(name, items);
         cb();
       },
       remove(key, cb) {
-        if (failing[name]) {
+        if (fails(name, 'remove')) {
           lastError = { message: lastErrors[name] || 'quota exceeded' };
-          if (onWrite) onWrite(name, key);
           cb();
           lastError = null;
           return;
         }
         delete areas[name][key];
-        if (onWrite) onWrite(name, key);
         cb();
       },
     };
@@ -75,10 +79,6 @@ function createStorageFake(options = {}) {
     areas,
     listeners,
     chrome: { runtime, storage: api },
-    /** Called after each set/remove attempt with the area name and payload. */
-    set onWrite(fn) {
-      onWrite = fn;
-    },
   };
 }
 

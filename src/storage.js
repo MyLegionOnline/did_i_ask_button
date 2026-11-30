@@ -1,9 +1,12 @@
 /**
- * Prompt storage: read the user's prompt from chrome.storage, fall back to the
- * default baked into config.js when the store is empty or whitespace-only.
+ * Prompt storage shared by the content script and the options page.
  *
- * The follow-up settings task writes the same key, so the content script only
- * has to read it.
+ * Read path: chrome.storage.sync, then chrome.storage.local; when neither holds
+ * a usable string the default baked into config.js is used. The content script
+ * only reads, so a broken store can never break the button.
+ *
+ * Write path (used by src/options.js): savePrompt() writes sync, falls back to
+ * local, and reports a reason when nothing could be stored.
  */
 (function initStorage(global) {
   'use strict';
@@ -190,7 +193,16 @@
       if (!area || typeof area.set !== 'function') continue;
       /* eslint-disable no-await-in-loop */
       var result = await areaSet(area, key, text);
-      if (result.ok) return { ok: true, savedIn: areas[i] };
+      if (result.ok) {
+        // Reading prefers the earlier areas, so a stale value that is still
+        // lying there (e.g. an old prompt in sync when sync now refuses the
+        // write) must not shadow the value we just stored further down.
+        for (var j = 0; j < i; j += 1) {
+          /* eslint-disable no-await-in-loop */
+          await areaRemove(storage[areas[j]], key);
+        }
+        return { ok: true, savedIn: areas[i] };
+      }
       if (firstReason === null) firstReason = result.reason;
     }
     return { ok: false, reason: firstReason || 'no-storage' };

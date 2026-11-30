@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { ROOT, createPage, optionsPageFiles } = require('./helpers/dom');
+const { ROOT, createPage, loadModules, optionsPageFiles } = require('./helpers/dom');
 const { installChromeStorage } = require('./helpers/storage-fake');
 
 const DEFAULT = 'Разве я просил тебя об этом где-то?';
@@ -29,11 +29,10 @@ function setup(initial = {}, options = {}) {
     html: options.markup === undefined ? optionsMarkup() : options.markup,
   });
   const fake = installChromeStorage(page, { initial, ...options });
-  const files = optionsPageFiles();
-  // The <script src> paths are relative to src/options.html; strip the leading
-  // directory so they resolve from the repository root.
-  files.forEach((file) => page.run(file.replace(/^src\//, 'src/')));
-  return { ...page, files, areas: fake.areas };
+  // optionsPageFiles() resolves the <script src> references against the page's
+  // own directory, which is how the browser resolves them too.
+  optionsPageFiles().forEach((file) => page.run(file));
+  return { ...page, areas: fake.areas };
 }
 
 /** Lets the pending microtasks of the page settle. */
@@ -153,19 +152,28 @@ test('an over-long prompt is refused with a readable message', async () => {
   assert.equal(areas.sync.prompt, undefined);
 });
 
-test('without chrome.storage the page still renders and reports the problem', async () => {
-  const markup = optionsMarkup();
+test('without chrome.storage the page still renders the default and refuses to save', async () => {
   const { window, run } = createPage({
     url: 'chrome-extension://abc/src/options.html',
-    html: markup,
+    html: optionsMarkup(),
   });
-  run('src/config.js');
-  run('src/storage.js');
-  run('src/options.js');
+  ['src/config.js', 'src/storage.js', 'src/options.js'].forEach((file) => run(file));
   await flush();
 
+  // Reading degrades gracefully: no store means the default prompt.
   assert.equal(window.document.getElementById('prompt').value, DEFAULT);
-  assert.equal(window.document.getElementById('status').getAttribute('data-kind'), 'error');
+  assert.equal(window.document.getElementById('status').textContent, '');
+
+  // Writing cannot work, and the page says so instead of pretending.
+  window.document.getElementById('prompt').value = 'некуда сохранять';
+  window.document.getElementById('prompt-form').dispatchEvent(
+    new window.Event('submit', { bubbles: true, cancelable: true })
+  );
+  await flush();
+
+  const status = window.document.getElementById('status');
+  assert.equal(status.getAttribute('data-kind'), 'error');
+  assert.match(status.textContent, /Хранилище/);
 });
 
 test('the page never opens anything and stays a single plain form', () => {
@@ -173,4 +181,71 @@ test('the page never opens anything and stays a single plain form', () => {
   assert.ok(!/<form[^>]+target=/.test(markup), 'no target attribute on the form');
   assert.ok(!/window\.open/.test(fs.readFileSync(path.join(ROOT, 'src/options.js'), 'utf8')));
   assert.equal((markup.match(/<textarea/g) || []).length, 1, 'exactly one prompt field');
+});
+
+/** Waits until `predicate()` is true (or the deadline passes). */
+async function waitFor(predicate, { timeout = 2000, step = 5 } = {}) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (predicate()) return true;
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((resolve) => setTimeout(resolve, step));
+  }
+  return predicate();
+}
+
+/**
+ * The acceptance criterion, end to end: what the settings page saved is exactly
+ * what a click on the floating button puts into the chat composer.
+ */
+test('a prompt saved on the options page is what the button sends in the chat', async () => {
+  const options = setup();
+  await flush();
+  options.window.document.getElementById('prompt').value = 'Моя версия промпта';
+  options.window.document.getElementById('prompt-form').dispatchEvent(
+    new options.window.Event('submit', { bubbles: true, cancelable: true })
+  );
+  await flush();
+  assert.equal(options.areas.sync.prompt, 'Моя версия промпта');
+
+  // A chat page sharing that store: content script only, no options code.
+  const chat = createPage({
+    url: 'https://chat.deepseek.com/',
+    html: '<textarea id="chat-input"></textarea><button aria-label="Send"></button>',
+  });
+  installChromeStorage(chat, { initial: { sync: { ...options.areas.sync } } });
+  loadModules(chat);
+
+  const textarea = chat.window.document.getElementById('chat-input');
+  let sendClicks = 0;
+  chat.window.document
+    .querySelector('button[aria-label="Send"]')
+    .addEventListener('click', () => { sendClicks += 1; });
+
+  chat.window.document.querySelector('#chat-provoker-button').click();
+  await waitFor(() => sendClicks > 0);
+
+  assert.equal(textarea.value, 'Моя версия промпта', 'the saved version is sent');
+  assert.equal(sendClicks, 1, 'the message went out');
+});
+
+test('after the store is cleared the button sends the default again', async () => {
+  const options = setup({ sync: { prompt: 'Моя версия промпта' } });
+  await flush();
+  options.window.document.getElementById('reset').click();
+  await flush();
+  assert.equal(options.areas.sync.prompt, undefined);
+
+  const chat = createPage({
+    url: 'https://chat.deepseek.com/',
+    html: '<textarea id="chat-input"></textarea><button aria-label="Send"></button>',
+  });
+  installChromeStorage(chat, { initial: { sync: { ...options.areas.sync } } });
+  loadModules(chat);
+
+  const textarea = chat.window.document.getElementById('chat-input');
+  chat.window.document.querySelector('#chat-provoker-button').click();
+  await waitFor(() => textarea.value !== '');
+
+  assert.equal(textarea.value, DEFAULT);
 });

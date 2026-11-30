@@ -88,11 +88,20 @@ test('all files referenced by the manifest exist', () => {
     ...manifest.content_scripts[0].css,
     ...Object.values(manifest.icons),
     ...Object.values(manifest.action.default_icon),
+    manifest.options_ui.page,
     'src/button/button.png',
   ];
   for (const file of files) {
     assert.ok(fs.existsSync(path.join(ROOT, file)), `missing ${file}`);
   }
+});
+
+test('the settings page is reachable from chrome://extensions and is not a popup', () => {
+  assert.equal(manifest.options_ui.page, 'src/options.html');
+  assert.equal(manifest.options_ui.open_in_tab, true);
+  // Still not a popup and still no background worker (NG-001 / NG-002).
+  assert.equal(manifest.action.default_popup, undefined);
+  assert.equal(manifest.background, undefined);
 });
 
 test('button.png was converted 1:1 from the source artwork: same size, RGBA, alpha kept', () => {

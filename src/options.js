@@ -12,7 +12,7 @@
 
   var doc = global.document;
 
-  /** French-free explanation for the reasons storage.js can return. */
+  /** User-facing text for every reason storage.js can return. */
   var REASONS = {
     'no-storage': 'Хранилище расширения недоступно. Откройте страницу через chrome://extensions → «Параметры расширения».',
     'too-long': 'Промпт слишком длинный. Сократите его и попробуйте снова.',
