@@ -107,6 +107,8 @@ test('the stylesheet actually applies through a real cascade (computed styles)',
   assert.equal(computed('#chat-provoker-root').right, '12px');
   assert.equal(computed('#chat-provoker-root .chat-provoker__image').width, 'auto');
   assert.equal(computed('#chat-provoker-root .chat-provoker__image').maxWidth, 'none');
+  assert.equal(computed('#chat-provoker-root .chat-provoker__image').height, '57px');
+  assert.equal(computed('#chat-provoker-root .chat-provoker__image').maxHeight, '57px');
   assert.equal(computed('#chat-provoker-root .chat-provoker__image').display, 'block');
 });
 
