@@ -2,7 +2,9 @@
 /**
  * CSS invariants that the acceptance criteria depend on and that a screenshot
  * would otherwise be needed to confirm:
- *   R-005 — the button is drawn at the artwork's own pixel size (no scaling);
+ *   R-005 — the button is drawn from the artwork without re-drawing it: the
+ *           displayed height is capped at 57 px and the width follows from the
+ *           aspect ratio, so the picture is neither distorted nor cropped;
  *   R-007 — it is pinned in the top-right corner of the chat page.
  */
 const test = require('node:test');
