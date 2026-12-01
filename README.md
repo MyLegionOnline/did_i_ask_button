@@ -18,7 +18,6 @@ happens on pages that are not a supported AI chat.
 
 ## Supported platforms
 
-The platforms are the same as in [qhkm/rocketprompt](https://github.com/qhkm/rocketprompt) —
 8 services / 11 hosts:
 
 | # | Platform | Hosts |
