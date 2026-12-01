@@ -180,6 +180,7 @@ test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal 
   });
   const allowedTopLevel = new Set([
     'manifest.json', 'README.md', 'package.json', 'package-lock.json', '.gitignore',
+    'LICENSE',
     'src', 'tools', 'tests', 'demo', 'node_modules', '.git', '.legion',
     // Generated tool output (probes, rendered placement proof) — ignored, never shipped.
     '.local',
