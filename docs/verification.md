@@ -230,7 +230,7 @@ Perplexity (`ask-input`) отдают разметку композера даж
 
 ```bash
 npm install          # jsdom, единственная devDependency
-npm test             # 70 юнит-тестов (node:test + jsdom)
+npm test             # 72 юнит-теста (node:test + jsdom)
 npm run test:harness # 65 сценариев стенда tests/harness.html → docs/harness-run.txt
 npm run probe:live-dom    # реальный content script на реальных страницах → docs/live-dom-probe.json
 npm run probe:platforms   # доступность хостов и маркеры композера → docs/platforms-probe.json
