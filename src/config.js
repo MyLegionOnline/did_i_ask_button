@@ -51,7 +51,7 @@
     BUTTON_IMAGE: 'src/button/button.png',
 
     /** Tooltip / accessible name of the floating button. */
-    BUTTON_LABEL: 'Разве я просил тебя об этом где-то?',
+    BUTTON_LABEL: 'Did I ask you to do that?',
 
     /** How long to wait after inserting before looking for the Send button:
      *  React/Vue apps enable it only after they re-render. */
