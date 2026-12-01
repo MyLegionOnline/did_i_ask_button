@@ -23,8 +23,20 @@ import { JSDOM } from 'jsdom';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HARNESS = path.join(ROOT, 'tests', 'harness.html');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const CONFIG_SOURCE = fs.readFileSync(path.join(ROOT, 'src', 'config.js'), 'utf8');
-const DEFAULT_PROMPT = /DEFAULT_PROMPT\s*=\s*'([^']*)'/.exec(CONFIG_SOURCE)[1];
+
+/**
+ * The baked-in default, taken from the shipped src/config.js itself (the prompt
+ * is now an array of lines joined with '\n', so a regex over the source no
+ * longer reads it). Evaluating the file is also what the browser does.
+ */
+function readDefaultPrompt() {
+  const source = fs.readFileSync(path.join(ROOT, 'src', 'config.js'), 'utf8');
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(source, sandbox, { filename: 'src/config.js' });
+  return sandbox.chatProvokerConfig.DEFAULT_PROMPT;
+}
+const DEFAULT_PROMPT = readDefaultPrompt();
 
 const results = [];
 let failures = 0;
