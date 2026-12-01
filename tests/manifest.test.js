@@ -191,10 +191,9 @@ test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal 
 });
 
 test('working material stays out of the repository: docs/ and project/ are untracked and ignored', () => {
-  // The evidence directories must remain on disk (nothing is deleted) ...
-  assert.ok(fs.existsSync(path.join(ROOT, 'docs')), 'docs/ must still exist on disk');
-  assert.ok(fs.existsSync(path.join(ROOT, 'project', 'screenshots')), 'project/screenshots/ must still exist on disk');
-  // ... but git must not track them, so they never reach an outside user.
+  // The evidence directories are working material of the room: they may exist
+  // on disk (nothing is deleted) but must never be tracked, so an outside user
+  // who loads the unpacked extension never receives them.
   const tracked = execFileSync('git', ['ls-files', 'docs', 'project'], {
     cwd: ROOT, encoding: 'utf8',
   }).trim();
@@ -209,11 +208,20 @@ test('working material stays out of the repository: docs/ and project/ are untra
     );
   }
 
-  // git agrees: they are ignored, not reported as deletions of tracked files.
+  // git agrees: whatever exists there is ignored, never reported as a change.
   const status = execFileSync('git', ['status', '--short', '--', 'docs', 'project'], {
     cwd: ROOT, encoding: 'utf8',
   }).trim();
   for (const line of status.split('\n').filter(Boolean)) {
     assert.ok(line.startsWith('!!'), `docs/ and project/ must show as ignored, got: ${line}`);
+  }
+
+  // And the ignore rules really apply to a path in those directories, whether
+  // or not the directory happens to be materialised in this checkout.
+  for (const path_ of ['docs/verification.md', 'project/screenshots/stand.png']) {
+    assert.doesNotThrow(
+      () => execFileSync('git', ['check-ignore', '-q', '--', path_], { cwd: ROOT, stdio: 'ignore' }),
+      `${path_} must be git-ignored`
+    );
   }
 });
