@@ -139,19 +139,19 @@ test('a stale value in a refusing area never shadows the newly saved prompt', as
   // sync still holds the old prompt but now rejects writes: the new one lands
   // in local, and reading must return the new one, not the stale sync value.
   const { storage, areas } = writable(
-    { sync: { prompt: 'старый' } },
+    { sync: { prompt: 'the old one' } },
     { failing: { sync: { set: true } } }
   );
-  const result = await storage.savePrompt('новый');
+  const result = await storage.savePrompt('the new one');
   assert.deepEqual({ ...result }, { ok: true, savedIn: 'local' });
-  assert.equal(areas.local.prompt, 'новый');
+  assert.equal(areas.local.prompt, 'the new one');
   assert.equal(areas.sync.prompt, undefined, 'the stale sync value was removed');
-  assert.equal(await storage.getPrompt(), 'новый');
+  assert.equal(await storage.getPrompt(), 'the new one');
 });
 
 test('saving fails loudly when every area refuses, and stores nothing', async () => {
   const { storage, areas } = writable({}, { failing: { sync: true, local: true } });
-  const result = await storage.savePrompt('никуда');
+  const result = await storage.savePrompt('nowhere to go');
   assert.equal(result.ok, false);
   assert.equal(result.reason, 'quota exceeded');
   assert.equal(areas.sync.prompt, undefined);
@@ -160,7 +160,7 @@ test('saving fails loudly when every area refuses, and stores nothing', async ()
 });
 
 test('saving a blank prompt clears the override instead of storing whitespace', async () => {
-  const { storage, areas } = writable({ sync: { prompt: 'старый' } });
+  const { storage, areas } = writable({ sync: { prompt: 'the old one' } });
   const result = await storage.savePrompt('   ');
   assert.deepEqual({ ...result }, { ok: true, empty: true });
   assert.equal(areas.sync.prompt, undefined);
@@ -169,7 +169,7 @@ test('saving a blank prompt clears the override instead of storing whitespace', 
 
 test('an over-long prompt is refused before it reaches storage', async () => {
   const { storage, areas } = writable();
-  const result = await storage.savePrompt('я'.repeat(5000));
+  const result = await storage.savePrompt('x'.repeat(5000));
   assert.deepEqual({ ...result }, { ok: false, reason: 'too-long' });
   assert.equal(areas.sync.prompt, undefined);
 });
