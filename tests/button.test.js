@@ -139,5 +139,5 @@ test('a failure inside the action is reported and does not wedge the button', as
   button.click();
   const textarea = window.document.getElementById('chat-input');
   await waitFor(() => textarea.value !== '');
-  assert.equal(textarea.value, 'Разве я просил тебя об этом где-то?');
+  assert.equal(textarea.value, bakedDefaultPrompt());
 });
