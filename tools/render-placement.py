@@ -7,10 +7,11 @@ This is not a substitute for loading the extension in Chrome (that needs a real
 browser); it composites the shipped PNG exactly as the page would, using the
 geometry declared in src/button.css (top: 12px, right: 12px, height: 57px,
 width: auto -> derived from the aspect ratio), and writes the result to
-docs/button-placement.png.
+`.local/button-placement.png` (generated evidence — that directory is not part
+of the repository).
 
 Usage:
-    python3 tools/render-placement.py <src/button/button.png> <docs/button-placement.png>
+    python3 tools/render-placement.py <src/button/button.png> [.local/button-placement.png]
 """
 from __future__ import annotations
 
@@ -30,8 +31,10 @@ HEADER_BG = (246, 247, 249)
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("button", help="the packaged button PNG")
-    ap.add_argument("dest", help="output PNG (evidence)")
+    ap.add_argument("button", nargs="?", default="src/button/button.png",
+                    help="the packaged button PNG (default: src/button/button.png)")
+    ap.add_argument("dest", nargs="?", default=".local/button-placement.png",
+                    help="output PNG (generated evidence, default: .local/button-placement.png)")
     args = ap.parse_args(argv)
 
     src, dst = Path(args.button), Path(args.dest)
