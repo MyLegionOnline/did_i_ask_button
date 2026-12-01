@@ -141,6 +141,7 @@ function describe(el) {
 }
 
 if (jsonPath) {
+  fs.mkdirSync(path.dirname(path.resolve(jsonPath)), { recursive: true });
   fs.writeFileSync(jsonPath, JSON.stringify(rows, null, 2) + '\n', 'utf8');
   console.log(`\nraw results → ${jsonPath}`);
 }
