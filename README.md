@@ -43,5 +43,5 @@ The platforms are the same as in [qhkm/rocketprompt](https://github.com/qhkm/roc
 6. "Did I Ask?" appears in the list. Make sure it is enabled, then open any of the
    supported platforms — the button is there in the top-right corner of the chat.
 
-The prompt is baked into the code, but you can look at it and rewrite it: on
-`chrome://extensions` open the extension's **Details → Extension options**.
+The prompt is baked into the code, but you can view and rewrite it under
+`chrome://extensions` → **Details → Extension options**.
