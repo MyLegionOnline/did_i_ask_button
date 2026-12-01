@@ -1,0 +1,79 @@
+/*
+ * The floating button lives in the page, so chat sites' own reset/theme rules
+ * would otherwise reach it. Everything is therefore pinned explicitly. The
+ * artwork is displayed at a fixed 57 px height with `width: auto`, so the
+ * browser scales it down proportionally — the file itself is never re-drawn.
+ */
+
+#chat-provoker-root.chat-provoker {
+  all: initial;
+  position: fixed !important;
+  top: 12px !important;
+  right: 12px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  display: block !important;
+  line-height: 0 !important;
+  z-index: 2147483000 !important;
+  pointer-events: auto !important;
+  isolation: isolate;
+}
+
+#chat-provoker-root .chat-provoker__button {
+  all: unset;
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  cursor: pointer !important;
+  line-height: 0 !important;
+  border-radius: 8px;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+#chat-provoker-root .chat-provoker__image {
+  display: block !important;
+  /* The supplied artwork is 2372x772. Shown 1:1 it is ~185% of a 1280px
+     viewport and covers the chat, so the owner capped the height at 57 px.
+     Only the displayed size changes: `width: auto` lets the browser derive
+     the width from the aspect ratio (2372 / 772 * 57 ~= 175 px), so the
+     picture is never distorted or cropped and button.png is never re-drawn.
+     No width cap on purpose — the ~175 px width is expected. */
+  width: auto !important;
+  height: 57px !important;
+  max-width: none !important;
+  max-height: 57px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  object-fit: contain !important;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+#chat-provoker-root .chat-provoker__button:hover {
+  filter: brightness(1.12) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+
+#chat-provoker-root .chat-provoker__button:active {
+  transform: translateY(1px);
+}
+
+#chat-provoker-root .chat-provoker__button:focus-visible {
+  outline: 2px solid #ff4d4d !important;
+  outline-offset: 3px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #chat-provoker-root .chat-provoker__button {
+    transition: none;
+  }
+}

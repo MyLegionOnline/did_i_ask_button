@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Предпросмотр кнопки — «Разве я просил?»</title>
+    <!-- The real stylesheet shipped in the extension. -->
+    <link rel="stylesheet" href="../src/button.css" />
+    <style>
+      body {
+        margin: 0;
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: #f6f7f9;
+        color: #1f2328;
+      }
+      header {
+        padding: 12px 16px;
+        background: #fff;
+        border-bottom: 1px solid #e3e6ea;
+      }
+      header strong { font-size: 16px; }
+      header p { margin: 4px 0 0; color: #5b6470; font-size: 13px; }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 20px 16px 90px;
+      }
+      .log {
+        background: #fff;
+        border: 1px solid #e3e6ea;
+        border-radius: 10px;
+        padding: 12px 14px;
+        min-height: 90px;
+      }
+      .log h2 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; color: #5b6470; letter-spacing: .04em; }
+      .log .msg { margin: 0 0 8px; padding: 8px 10px; background: #eef2ff; border-radius: 8px; }
+      .log .empty { color: #8a929c; }
+      .composer {
+        position: sticky;
+        bottom: 0;
+        margin-top: 16px;
+        padding: 12px;
+        background: #fff;
+        border: 1px solid #e3e6ea;
+        border-radius: 12px;
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+      }
+      .composer textarea {
+        flex: 1;
+        min-height: 48px;
+        resize: vertical;
+        padding: 8px 10px;
+        border: 1px solid #cfd5dc;
+        border-radius: 8px;
+        font: inherit;
+      }
+      .composer button {
+        padding: 10px 16px;
+        border: 0;
+        border-radius: 8px;
+        background: #1f2328;
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+      .hint { font-size: 13px; color: #5b6470; margin: 0 0 12px; }
+      .metrics { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #5b6470; margin-top: 8px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Предпросмотр расширения «Разве я просил?»</strong>
+      <p>
+        Локальная имитация страницы чата: справа вверху должна быть плавающая кнопка
+        из <code>src/button/button.png</code>. Клик вставляет промпт в поле ввода и
+        сразу нажимает «Отправить».
+      </p>
+    </header>
+
+    <main>
+      <p class="hint">
+        Это только предпросмотр внешнего вида и поведения в браузере. Настоящий
+        content script запускается лишь на 8 поддерживаемых хостах, поэтому здесь
+        виджет подключён вручную — теми же функциями, что вызывает
+        <code>src/content.js</code>.
+      </p>
+
+      <div class="log" id="log">
+        <h2>Чат</h2>
+        <p class="empty" id="log-empty">Сообщений пока нет — нажмите кнопку в правом верхнем углу.</p>
+      </div>
+
+      <div class="composer">
+        <textarea id="composer" placeholder="Напишите сообщение…"></textarea>
+        <button id="send" type="button">Отправить</button>
+      </div>
+
+      <p class="metrics" id="metrics">метрики появятся после загрузки</p>
+    </main>
+
+    <!-- Minimal chrome.* stand-in so the shipped modules run without change. -->
+    <script>
+      window.chrome = {
+        runtime: { getURL: function (path) { return '../' + path; } },
+        storage: {
+          sync: { get: function (keys, cb) { cb({}); } },
+          local: { get: function (keys, cb) { cb({}); } },
+          onChanged: { addListener: function () {} },
+        },
+      };
+    </script>
+
+    <!-- Exactly the files manifest.json loads, in the same order. -->
+    <script src="../src/config.js"></script>
+    <script src="../src/platforms.js"></script>
+    <script src="../src/chat-editor.js"></script>
+    <script src="../src/button.js"></script>
+    <script src="../src/storage.js"></script>
+    <script src="../src/content.js"></script>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var composer = document.getElementById('composer');
+        var send = document.getElementById('send');
+        var log = document.getElementById('log');
+        var metrics = document.getElementById('metrics');
+
+        function addMessage(text) {
+          var empty = document.getElementById('log-empty');
+          if (empty) empty.remove();
+          var bubble = document.createElement('p');
+          bubble.className = 'msg';
+          bubble.textContent = text;
+          log.appendChild(bubble);
+        }
+
+        // The fake chat app provides a normal Send button, just like a real one.
+        send.addEventListener('click', function () {
+          if (composer.value.trim() === '') return;
+          addMessage(composer.value);
+          composer.value = '';
+        });
+
+        // On localhost the real content script correctly stays out of the way
+        // (the host is not one of the 8), so mount the widget the way it does.
+        var chatgpt = window.chatProvokerPlatforms.findPlatform('chatgpt.com');
+        window.chatProvokerButton.mount({
+          doc: document,
+          global: window,
+          onActivate: async function () {
+            var prompt = await window.chatProvokerStorage.getPrompt();
+            return window.chatProvokerEditor.sendPrompt(prompt, {
+              platform: chatgpt,
+              global: window,
+              root: document,
+              delayMs: window.chatProvokerConfig.SEND_DELAY_MS,
+            });
+          },
+        });
+
+        function report() {
+          var image = document.querySelector('#chat-provoker-button img');
+          var root = document.getElementById('chat-provoker-root');
+          var box = root ? root.getBoundingClientRect() : null;
+          metrics.textContent =
+            'изображение (натуральные пиксели): ' +
+            (image ? image.naturalWidth + '×' + image.naturalHeight : 'не загрузилось') +
+            ' · позиция: ' + (box ? 'top=' + Math.round(box.top) + ' right=' + Math.round(window.innerWidth - box.right) : '—') +
+            ' · сообщений в чате: ' + document.querySelectorAll('#log .msg').length;
+        }
+
+        // Optional autoplay, used by the screenshot check: ?autoclick=1
+        if (new URLSearchParams(location.search).get('autoclick') === '1') {
+          window.setTimeout(function () {
+            document.getElementById('chat-provoker-button').click();
+          }, 60);
+        }
+
+        window.setInterval(report, 250);
+        report();
+      })();
+    </script>
+  </body>
+</html>

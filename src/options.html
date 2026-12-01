@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Did I Ask? — extension options</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        margin: 0 auto;
+        padding: 24px;
+        max-width: 640px;
+        font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 20px;
+      }
+      p.lead {
+        margin: 0 0 20px;
+        opacity: 0.8;
+      }
+      label {
+        display: block;
+        margin-bottom: 6px;
+        font-weight: 600;
+      }
+      textarea {
+        width: 100%;
+        min-height: 96px;
+        padding: 8px 10px;
+        font: inherit;
+        resize: vertical;
+        box-sizing: border-box;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 8px 14px;
+        font: inherit;
+        cursor: pointer;
+      }
+      #status {
+        margin-top: 14px;
+        min-height: 1.5em;
+      }
+      #status[data-kind="ok"] {
+        color: #1a7f37;
+      }
+      #status[data-kind="error"] {
+        color: #c0392b;
+      }
+      #default-hint {
+        margin-top: 18px;
+        padding: 10px 12px;
+        border: 1px solid currentColor;
+        border-radius: 6px;
+        opacity: 0.75;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Button prompt</h1>
+    <p class="lead">
+      This is the text the “Did I Ask?” button types into the chat input box and sends right away.
+    </p>
+
+    <form id="prompt-form" novalidate>
+      <label for="prompt">Prompt text</label>
+      <textarea id="prompt" name="prompt" spellcheck="false" autocomplete="off"></textarea>
+      <div class="row">
+        <button type="submit" id="save">Save</button>
+        <button type="button" id="reset">Restore default</button>
+      </div>
+    </form>
+
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <p id="default-hint">
+      Default prompt: <span id="default-prompt"></span><br />
+      Your saved text is kept in <code>chrome.storage.sync</code>; when sync is unavailable,
+      <code>chrome.storage.local</code> is used instead. An empty field, or the
+      “Restore default” button, clears the stored value — the default prompt then applies again.
+    </p>
+
+    <script src="config.js"></script>
+    <script src="storage.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
