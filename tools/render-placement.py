@@ -74,7 +74,8 @@ def main(argv: list[str] | None = None) -> int:
     below = canvas.getpixel(pos)
     header = canvas.getpixel((pos[0] + 5, pos[1] + 5))
 
-    print(f"artwork      : {width}x{height} px (drawn at 1:1, no scaling)")
+    print(f"artwork      : {art_width}x{art_height} px (file unchanged, 1:1 conversion)")
+    print(f"displayed as : {width}x{DISPLAY_HEIGHT} px (height: {DISPLAY_HEIGHT}px, width: auto — ratio kept)")
     print(f"placed at    : top={TOP}px right={RIGHT}px in a {VIEWPORT[0]}x{VIEWPORT[1]} viewport")
     print(f"button spans : left={pos[0]} .. right={pos[0] + width} (viewport edge {VIEWPORT[0]})")
     if pos[0] + width > VIEWPORT[0]:
