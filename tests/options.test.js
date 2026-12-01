@@ -87,7 +87,7 @@ test('saving a rewrite stores it in sync and confirms to the user', async () => 
 
   assert.equal(areas.sync.prompt, 'Моя собственная версия');
   assert.equal(window.document.getElementById('status').getAttribute('data-kind'), 'ok');
-  assert.match(window.document.getElementById('status').textContent, /сохранён/i);
+  assert.match(window.document.getElementById('status').textContent, /saved/i);
 });
 
 test('reloading the page after saving shows the saved version, and clearing restores the default', async () => {
