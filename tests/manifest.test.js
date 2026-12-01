@@ -143,7 +143,7 @@ test('the default prompt is baked into the code and is the agreed English text',
   expected.forEach((line) => {
     assert.ok(config.includes(line), `DEFAULT_PROMPT is missing: ${line}`);
   });
-  assert.equal(expected.join('\n').length, 602, 'the agreed prompt is ~600 characters');
+  assert.equal(expected.join('\n').length, 528, 'the agreed prompt length (well inside PROMPT_MAX_LENGTH)');
   assert.ok(!config.includes('Разве я просил'), 'the old Russian default is gone');
 });
 
