@@ -138,9 +138,9 @@ test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal 
   }
   const allowedTopLevel = new Set([
     'manifest.json', 'README.md', 'package.json', 'package-lock.json', '.gitignore',
-    'src', 'tools', 'tests', 'docs', 'demo', 'node_modules', '.git', '.legion',
-    // Evidence screenshots produced by the verification step (task 329ebdf9).
-    'project',
+    'src', 'tools', 'tests', 'demo', 'node_modules', '.git', '.legion',
+    // Generated tool output (probes, rendered placement proof) — ignored, never shipped.
+    '.local',
   ]);
   for (const entry of own) {
     assert.ok(allowedTopLevel.has(entry), `unexpected top-level entry ${entry}`);
@@ -151,5 +151,33 @@ test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal 
     .join('\n');
   for (const forbidden of ['toggleModal', 'prompt-main-search', 'contextMenus', 'clipboardWrite']) {
     assert.ok(!content.includes(forbidden), `${forbidden} must not appear in the extension code`);
+  }
+});
+
+test('working material stays out of the repository: docs/ and project/ are untracked and ignored', () => {
+  // The evidence directories must remain on disk (nothing is deleted) ...
+  assert.ok(fs.existsSync(path.join(ROOT, 'docs')), 'docs/ must still exist on disk');
+  assert.ok(fs.existsSync(path.join(ROOT, 'project', 'screenshots')), 'project/screenshots/ must still exist on disk');
+  // ... but git must not track them, so they never reach an outside user.
+  const tracked = execFileSync('git', ['ls-files', 'docs', 'project'], {
+    cwd: ROOT, encoding: 'utf8',
+  }).trim();
+  assert.equal(tracked, '', `docs/ and project/ must not be tracked, got:\n${tracked}`);
+
+  // .gitignore is what keeps them out, and .local/ is the redirected output dir.
+  const ignore = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
+  for (const rule of ['docs/', 'project/', '.local/']) {
+    assert.ok(
+      ignore.split('\n').some((line) => line.trim() === rule),
+      `.gitignore must contain a ${rule} rule`
+    );
+  }
+
+  // git agrees: they are ignored, not reported as deletions of tracked files.
+  const status = execFileSync('git', ['status', '--short', '--', 'docs', 'project'], {
+    cwd: ROOT, encoding: 'utf8',
+  }).trim();
+  for (const line of status.split('\n').filter(Boolean)) {
+    assert.ok(line.startsWith('!!'), `docs/ and project/ must show as ignored, got: ${line}`);
   }
 });
