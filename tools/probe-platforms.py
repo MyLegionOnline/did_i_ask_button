@@ -151,7 +151,9 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     if args.json:
-        Path(args.json).write_text(
+        dest = Path(args.json)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(
             json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         print(f"\nraw results → {args.json}")
