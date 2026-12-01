@@ -8,16 +8,19 @@ const assert = require('node:assert/strict');
 
 const { createPage, loadModules } = require('./helpers/dom');
 
-/**
- * The prompt the shipped code bakes in. Read from src/config.js instead of
- * being copied here: the wording belongs to the prompt task, while this test
- * only cares that the button sends exactly the configured default.
- */
-function bakedDefaultPrompt() {
-  const page = createPage({ url: 'chrome-extension://abc/src/options.html' });
-  page.run('src/config.js');
-  return page.window.chatProvokerConfig.DEFAULT_PROMPT;
-}
+// Kept in sync with the String.raw [...].join('\n') array in src/config.js — the
+// default prompt the extension ships (R-002).
+const DEFAULT = [
+  'STOP. Your last response does not meet my expectations.',
+  'Do not guess what I meant, and do not generate new outputs based on assumptions.',
+  'Follow this algorithm strictly:',
+  '1. Briefly acknowledge that the current output is incorrect.',
+  '2. Ask me exactly 3 specific clarifying questions to determine:',
+  'a) My actual goal.',
+  'b) What exactly was flawed in your approach or previous response.',
+  '3. Stop and wait for my answers. Do not take any further action on the task or generate any new content until I reply.',
+  'Ask these questions right now.',
+].join('\n');
 
 /** Waits until `predicate()` is true (or the deadline passes). */
 async function waitFor(predicate, { timeout = 2000, step = 5 } = {}) {
@@ -97,7 +100,7 @@ test('one click inserts the prompt and submits it without opening any window', a
   window.document.querySelector('#chat-provoker-button').click();
   await waitFor(() => sendClicks() > 0);
 
-  assert.equal(textarea.value, bakedDefaultPrompt(), 'prompt inserted');
+  assert.equal(textarea.value, DEFAULT, 'prompt inserted');
   assert.equal(inputEvents, 1, 'React saw an input event');
   assert.equal(sendClicks(), 1, 'message sent by the extension, no manual Send');
   assert.equal(window.document.querySelectorAll('a[target]').length, 0, 'no link/target was added');
@@ -139,5 +142,5 @@ test('a failure inside the action is reported and does not wedge the button', as
   button.click();
   const textarea = window.document.getElementById('chat-input');
   await waitFor(() => textarea.value !== '');
-  assert.equal(textarea.value, bakedDefaultPrompt());
+  assert.equal(textarea.value, DEFAULT);
 });
