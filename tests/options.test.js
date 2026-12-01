@@ -159,7 +159,7 @@ test('an over-long prompt is refused with a readable message', async () => {
   await flush();
 
   assert.equal(window.document.getElementById('status').getAttribute('data-kind'), 'error');
-  assert.match(window.document.getElementById('status').textContent, /длинн/i);
+  assert.match(window.document.getElementById('status').textContent, /too long/i);
   assert.equal(areas.sync.prompt, undefined);
 });
 
