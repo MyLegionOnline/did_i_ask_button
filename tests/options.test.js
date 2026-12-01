@@ -184,7 +184,7 @@ test('without chrome.storage the page still renders the default and refuses to s
 
   const status = window.document.getElementById('status');
   assert.equal(status.getAttribute('data-kind'), 'error');
-  assert.match(status.textContent, /Хранилище/);
+  assert.match(status.textContent, /storage is unavailable/i);
 });
 
 test('the page never opens anything and stays a single plain form', () => {
