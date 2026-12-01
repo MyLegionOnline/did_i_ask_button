@@ -87,7 +87,7 @@ test('saving a rewrite stores it in sync and confirms to the user', async () => 
 
   assert.equal(areas.sync.prompt, 'Моя собственная версия');
   assert.equal(window.document.getElementById('status').getAttribute('data-kind'), 'ok');
-  assert.match(window.document.getElementById('status').textContent, /сохранён/i);
+  assert.match(window.document.getElementById('status').textContent, /saved/i);
 });
 
 test('reloading the page after saving shows the saved version, and clearing restores the default', async () => {
@@ -109,7 +109,7 @@ test('reloading the page after saving shows the saved version, and clearing rest
 
   assert.equal(second.areas.sync.prompt, undefined, 'the override was removed from sync');
   assert.equal(second.window.document.getElementById('prompt').value, DEFAULT);
-  assert.match(second.window.document.getElementById('status').textContent, /стандартн/i);
+  assert.match(second.window.document.getElementById('status').textContent, /default/i);
 
   // And a third load really sees the empty store again.
   const third = setup({ sync: { ...second.areas.sync } });
@@ -129,7 +129,7 @@ test('saving a blank value clears the override and says so', async () => {
 
   assert.equal(areas.sync.prompt, undefined);
   assert.equal(window.document.getElementById('prompt').value, DEFAULT);
-  assert.match(window.document.getElementById('status').textContent, /стандартный/i);
+  assert.match(window.document.getElementById('status').textContent, /default/i);
 });
 
 test('a refused write is reported as an error, never as a silent success', async () => {
@@ -159,7 +159,7 @@ test('an over-long prompt is refused with a readable message', async () => {
   await flush();
 
   assert.equal(window.document.getElementById('status').getAttribute('data-kind'), 'error');
-  assert.match(window.document.getElementById('status').textContent, /длинн/i);
+  assert.match(window.document.getElementById('status').textContent, /too long/i);
   assert.equal(areas.sync.prompt, undefined);
 });
 
@@ -184,7 +184,7 @@ test('without chrome.storage the page still renders the default and refuses to s
 
   const status = window.document.getElementById('status');
   assert.equal(status.getAttribute('data-kind'), 'error');
-  assert.match(status.textContent, /Хранилище/);
+  assert.match(status.textContent, /storage is unavailable/i);
 });
 
 test('the page never opens anything and stays a single plain form', () => {
