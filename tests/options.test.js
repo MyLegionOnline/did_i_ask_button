@@ -129,7 +129,7 @@ test('saving a blank value clears the override and says so', async () => {
 
   assert.equal(areas.sync.prompt, undefined);
   assert.equal(window.document.getElementById('prompt').value, DEFAULT);
-  assert.match(window.document.getElementById('status').textContent, /стандартный/i);
+  assert.match(window.document.getElementById('status').textContent, /default/i);
 });
 
 test('a refused write is reported as an error, never as a silent success', async () => {
