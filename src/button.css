@@ -40,17 +40,21 @@
 
 #chat-provoker-root .chat-provoker__image {
   display: block !important;
-  /* Intrinsic size of the supplied artwork: 2372x772 CSS px.
-     Never resized, never re-drawn. */
+  /* The supplied artwork is 2372x772. Shown 1:1 it is ~185% of a 1280px
+     viewport and covers the chat, so the owner capped the height at 57 px.
+     Only the displayed size changes: `width: auto` lets the browser derive
+     the width from the aspect ratio (2372 / 772 * 57 ~= 175 px), so the
+     picture is never distorted or cropped and button.png is never re-drawn.
+     No width cap on purpose — the ~175 px width is expected. */
   width: auto !important;
-  height: auto !important;
+  height: 57px !important;
   max-width: none !important;
-  max-height: none !important;
+  max-height: 57px !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
   background: none !important;
-  object-fit: none !important;
+  object-fit: contain !important;
   -webkit-user-drag: none;
   user-select: none;
 }
