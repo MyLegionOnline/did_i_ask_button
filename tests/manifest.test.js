@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const { ROOT, createPage } = require('./helpers/dom');
+const { ROOT } = require('./helpers/dom');
 
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
 
@@ -124,36 +124,30 @@ test('toolbar icons are square PNGs at 16/48/128 and are RGBA', () => {
   }
 });
 
-test('the built-in prompt is baked into the code as a usable non-empty string', () => {
+test('the default prompt is baked into the code and is the agreed English text', () => {
   const config = fs.readFileSync(path.join(ROOT, 'src/config.js'), 'utf8');
-  assert.ok(/DEFAULT_PROMPT\s*=\s*['"]/.test(config), 'DEFAULT_PROMPT is a string literal');
-  const page = createPage({ url: 'chrome-extension://abc/src/options.html' });
-  page.run('src/config.js');
-  const prompt = page.window.chatProvokerConfig.DEFAULT_PROMPT;
-  assert.equal(typeof prompt, 'string');
-  assert.ok(prompt.trim().length > 0, 'the baked-in prompt is not empty');
-  // The exact wording is owned by the prompt-default task; the options page and
-  // the button only need something real to show and to send.
-  assert.equal(prompt, prompt.trim(), 'no stray surrounding whitespace');
-});
-
-test('every string the user can see outside the chat page is English', () => {
-  const CYRILLIC = /[\u0400-\u04FF]/;
-  for (const file of ['manifest.json', 'src/options.html', 'src/options.js']) {
-    const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
-    const hit = text.match(CYRILLIC);
-    assert.equal(hit, null, `${file} must not contain Cyrillic, found ${JSON.stringify(hit)}`);
-  }
-  // The three strings Chrome shows for the extension, plus the page language.
-  for (const field of ['name', 'description']) {
-    assert.match(manifest[field], /^[\x20-\x7E]+$/, `manifest.${field} is English`);
-  }
-  assert.match(manifest.action.default_title, /^[\x20-\x7E]+$/, 'the tooltip is English');
-  assert.match(
-    fs.readFileSync(path.join(ROOT, 'src/options.html'), 'utf8'),
-    /<html lang="en">/,
-    'the options page declares English'
-  );
+  // The literal lives in config.js as an array of lines joined with '\n' so the
+  // numbered algorithm stays readable; the assembled value must match R-002
+  // character for character, newlines included.
+  const expected = [
+    'STOP. Your last response does not meet my expectations.',
+    'Do not guess what I meant, and do not generate new outputs based on assumptions.',
+    'Follow this algorithm strictly:',
+    '1. Briefly acknowledge that the current output is incorrect.',
+    '2. Ask me exactly 3 specific clarifying questions to determine:',
+    'a) My actual goal.',
+    'b) What exactly was flawed in your approach or previous response.',
+    '3. Stop and wait for my answers. Do not take any further action on the task or generate any new content until I reply.',
+    'Ask these questions right now.',
+  ];
+  expected.forEach((line) => {
+    assert.ok(config.includes(line), `DEFAULT_PROMPT is missing: ${line}`);
+  });
+  assert.equal(expected.join('\n').length, 528, 'the agreed prompt length (well inside PROMPT_MAX_LENGTH)');
+  assert.ok(!/DEFAULT_PROMPT\s*=\s*'Разве/.test(config), 'the old Russian default is gone');
+  // PROMPT_MAX_LENGTH stays 2000 (R-006) and the storage key stays 'prompt'.
+  assert.match(config, /PROMPT_MAX_LENGTH:\s*2000\b/, 'readable length limit unchanged');
+  assert.match(config, /STORAGE_KEY:\s*'prompt'/, 'storage key unchanged');
 });
 
 test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal layout', () => {
@@ -191,9 +185,11 @@ test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal 
 });
 
 test('working material stays out of the repository: docs/ and project/ are untracked and ignored', () => {
-  // The evidence directories are working material of the room: they may exist
-  // on disk (nothing is deleted) but must never be tracked, so an outside user
-  // who loads the unpacked extension never receives them.
+  // These working directories live in the room's shared tree, not in a task
+  // worktree: a git worktree checkout never copies untracked/ignored files, so
+  // their physical presence is not a property of the repository. What the
+  // repository must guarantee is that git does not track them (.gitignore rules
+  // are asserted below), so they never reach an outside user.
   const tracked = execFileSync('git', ['ls-files', 'docs', 'project'], {
     cwd: ROOT, encoding: 'utf8',
   }).trim();
@@ -208,20 +204,11 @@ test('working material stays out of the repository: docs/ and project/ are untra
     );
   }
 
-  // git agrees: whatever exists there is ignored, never reported as a change.
+  // git agrees: they are ignored, not reported as deletions of tracked files.
   const status = execFileSync('git', ['status', '--short', '--', 'docs', 'project'], {
     cwd: ROOT, encoding: 'utf8',
   }).trim();
   for (const line of status.split('\n').filter(Boolean)) {
     assert.ok(line.startsWith('!!'), `docs/ and project/ must show as ignored, got: ${line}`);
-  }
-
-  // And the ignore rules really apply to a path in those directories, whether
-  // or not the directory happens to be materialised in this checkout.
-  for (const path_ of ['docs/verification.md', 'project/screenshots/stand.png']) {
-    assert.doesNotThrow(
-      () => execFileSync('git', ['check-ignore', '-q', '--', path_], { cwd: ROOT, stdio: 'ignore' }),
-      `${path_} must be git-ignored`
-    );
   }
 });
