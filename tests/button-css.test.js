@@ -41,20 +41,36 @@ test('the widget is fixed in the top-right corner of the chat page', () => {
   assert.match(body, /z-index:\s*2147483000\s*!important/);
 });
 
-test('the artwork is never resized: intrinsic size, no transform or zoom', () => {
+test('the button height is capped at 57px and the width follows the ratio', () => {
   const body = ruleBody('#chat-provoker-root .chat-provoker__image');
+  // Hard cap on the height: 57px is the owner's requirement.
+  assert.match(body, /height:\s*57px\s*!important/);
+  assert.match(body, /max-height:\s*57px\s*!important/);
+  // Width stays automatic, so the browser derives it from the aspect ratio.
   assert.match(body, /width:\s*auto\s*!important/);
-  assert.match(body, /height:\s*auto\s*!important/);
+  // The width must NOT be capped separately: ~175px is the expected width.
   assert.match(body, /max-width:\s*none\s*!important/);
-  assert.match(body, /max-height:\s*none\s*!important/);
+  assert.equal(/\bmax-width:\s*\d/.test(body), false, 'no numeric max-width');
+  // Scaling by the browser is fine; distorting/cropping is not.
+  assert.match(body, /object-fit:\s*contain\s*!important/);
+});
 
-  // Nothing anywhere in the stylesheet may scale the button down or up.
+test('nothing in the stylesheet distorts, crops or scales the artwork', () => {
   assert.equal(/\bzoom\s*:/.test(css), false, 'no zoom property');
   assert.equal(/scale\(/.test(css), false, 'no transform: scale()');
   assert.equal(/transform:\s*scale/.test(css), false);
   // The only transform is the 1px "pressed" nudge on :active.
   const transforms = css.match(/transform:[^;]+/g) || [];
   assert.deepEqual(transforms, ['transform: translateY(1px)'], 'only the press feedback');
+});
+
+test('57px height gives the expected ~175px width for the 2372x772 artwork', () => {
+  const png = fs.readFileSync(path.join(ROOT, 'src/button/button.png'));
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  assert.deepEqual([width, height], [2372, 772], 'artwork is still the 1:1 conversion');
+  const displayed = Math.round((width / height) * 57);
+  assert.equal(displayed, 175, 'aspect ratio preserved: 2372/772 * 57 ~= 175');
 });
 
 test('the button is not an <a>, a popup or a new window: no target/opacity tricks', () => {
