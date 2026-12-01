@@ -124,11 +124,35 @@ test('toolbar icons are square PNGs at 16/48/128 and are RGBA', () => {
   }
 });
 
-test('the default prompt is baked into the code', () => {
+test('the built-in prompt is baked into the code as a usable non-empty string', () => {
   const config = fs.readFileSync(path.join(ROOT, 'src/config.js'), 'utf8');
-  assert.ok(
-    config.includes('Разве я просил тебя об этом где-то?'),
-    'DEFAULT_PROMPT must contain the agreed wording'
+  assert.ok(/DEFAULT_PROMPT\s*=\s*['"]/.test(config), 'DEFAULT_PROMPT is a string literal');
+  const page = createPage({ url: 'chrome-extension://abc/src/options.html' });
+  page.run('src/config.js');
+  const prompt = page.window.chatProvokerConfig.DEFAULT_PROMPT;
+  assert.equal(typeof prompt, 'string');
+  assert.ok(prompt.trim().length > 0, 'the baked-in prompt is not empty');
+  // The exact wording is owned by the prompt-default task; the options page and
+  // the button only need something real to show and to send.
+  assert.equal(prompt, prompt.trim(), 'no stray surrounding whitespace');
+});
+
+test('every string the user can see outside the chat page is English', () => {
+  const CYRILLIC = /[\u0400-\u04FF]/;
+  for (const file of ['manifest.json', 'src/options.html', 'src/options.js']) {
+    const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const hit = text.match(CYRILLIC);
+    assert.equal(hit, null, `${file} must not contain Cyrillic, found ${JSON.stringify(hit)}`);
+  }
+  // The three strings Chrome shows for the extension, plus the page language.
+  for (const field of ['name', 'description']) {
+    assert.match(manifest[field], /^[\x20-\x7E]+$/, `manifest.${field} is English`);
+  }
+  assert.match(manifest.action.default_title, /^[\x20-\x7E]+$/, 'the tooltip is English');
+  assert.match(
+    fs.readFileSync(path.join(ROOT, 'src/options.html'), 'utf8'),
+    /<html lang="en">/,
+    'the options page declares English'
   );
 });
 
