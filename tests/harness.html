@@ -351,6 +351,16 @@
 
         function readEditorValue() {
           if (inputEl.tagName === 'TEXTAREA' || inputEl.tagName === 'INPUT') return inputEl.value;
+          // Rich editors (ProseMirror/Quill/Lexical) receive ONE paragraph per
+          // line, and a real editor submits those blocks separated by newlines.
+          // textContent alone would glue them together, so join the blocks here.
+          var blocks = inputEl.querySelectorAll('p');
+          if (blocks.length) {
+            return Array.prototype.map
+              .call(blocks, function (block) { return block.textContent; })
+              .join('\n')
+              .trim();
+          }
           return (inputEl.textContent || '').trim();
         }
 
