@@ -7,7 +7,9 @@ const assert = require('node:assert/strict');
 
 const { createPage, loadModules } = require('./helpers/dom');
 
-const PROMPT = 'Why did you do that without asking me?';
+// A sample prompt for the mechanics tests. The shipped multi-line default gets
+// its own test below, so the newline handling is proven where it matters.
+const PROMPT = 'Stop and ask me exactly 3 clarifying questions.';
 
 /** A page with the modules loaded and the host's platform adapter resolved. */
 function setup(url, html) {
@@ -125,11 +127,11 @@ test('Lexical sites (Perplexity, Kimi): one paragraph per line', async () => {
   ]) {
     const { window, editor, platform } = setup(url, markup);
     const composer = window.document.querySelector('[contenteditable="true"]');
-    const result = await editor.sendPrompt('line 1\nline 2', { platform, global: window, delayMs: 0 });
+    const result = await editor.sendPrompt('строка 1\nстрока 2', { platform, global: window, delayMs: 0 });
 
     assert.equal(result.ok, true, url);
     const paragraphs = [...composer.querySelectorAll('p')].map((p) => p.textContent);
-    assert.deepEqual(paragraphs, ['line 1', 'line 2'], url);
+    assert.deepEqual(paragraphs, ['строка 1', 'строка 2'], url);
   }
 });
 
@@ -212,7 +214,7 @@ test('the generic fallback finds a composer on a page whose selectors changed', 
   const { window, editor, platform } = setup(
     'https://claude.ai/',
     '<div class="totally-renamed-composer" contenteditable="true"></div>' +
-      '<button type="submit">Send</button>'
+      '<button type="submit">Отправить</button>'
   );
   const result = await editor.sendPrompt(PROMPT, { platform, global: window, delayMs: 0 });
 
