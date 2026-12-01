@@ -475,8 +475,10 @@
             'площадка: ' + platform.label + ' (' + platform.id + ') · адаптер: ' + platform.editor,
             'поле ввода: ' + (inputEl.tagName.toLowerCase()) + ' [' + platform.input[0] + ']',
             'кнопка Send: ' + (sendEl.tagName.toLowerCase()) + ' [' + platform.send[0] + ']',
-            'виджет: ' + (root ? 'смонтирован' : 'НЕТ') + ' · изображение: ' +
-              (image && image.naturalWidth ? image.naturalWidth + '×' + image.naturalHeight + ' px' : 'не декодировано (в браузере должно быть 2372×772)'),
+            'виджет: ' + (root ? 'смонтирован' : 'НЕТ') + ' · файл изображения: ' +
+              (image && image.naturalWidth ? image.naturalWidth + '×' + image.naturalHeight + ' px' : 'не декодировано (в браузере должно быть 2372×772)') +
+              ' · отображается: ' +
+              (image && image.getBoundingClientRect ? Math.round(image.getBoundingClientRect().width) + '×' + Math.round(image.getBoundingClientRect().height) + ' px (ожидается ~175×57)' : '—'),
             'позиция: ' + (box ? 'top=' + Math.round(box.top) + 'px right=' + Math.round(window.innerWidth - box.right) + 'px' : '—'),
             'хранилище: ' + (stored ? 'sync = «' + stored + '»' : 'пусто → зашитый дефолт'),
             'событий input: ' + state.inserts + ' · отправок: ' + state.sends +
