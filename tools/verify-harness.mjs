@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Runs tests/harness.html headlessly (jsdom) and prints the evidence recorded in
- * docs/verification.md.
+ * Runs tests/harness.html headlessly (jsdom) and prints the stand's scenario
+ * results.
  *
  * The stand itself is the deliverable; this script only drives it so the result
  * can be reproduced with one command:
