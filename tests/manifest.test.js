@@ -7,6 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const { ROOT } = require('./helpers/dom');
 
@@ -136,13 +137,24 @@ test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal 
   for (const forbidden of ['popup.html', 'popup.js', 'popup.css', 'background.js', 'content.bundle.js']) {
     assert.ok(!own.includes(forbidden), `${forbidden} must not exist`);
   }
+  // What the repository actually ships: top-level entries that git does not
+  // ignore. Working material that stays on disk but is ignored (docs/, project/,
+  // .local/, .legion/, node_modules/) is not part of the shipped repository.
+  const shipped = own.filter((entry) => {
+    try {
+      execFileSync('git', ['check-ignore', '-q', '--', entry], { cwd: ROOT, stdio: 'ignore' });
+      return false;
+    } catch {
+      return true;
+    }
+  });
   const allowedTopLevel = new Set([
     'manifest.json', 'README.md', 'package.json', 'package-lock.json', '.gitignore',
-    'src', 'tools', 'tests', 'docs', 'demo', 'node_modules', '.git', '.legion',
-    // Evidence screenshots produced by the verification step (task 329ebdf9).
-    'project',
+    'src', 'tools', 'tests', 'demo', 'node_modules', '.git', '.legion',
+    // Generated tool output (probes, rendered placement proof) — ignored, never shipped.
+    '.local',
   ]);
-  for (const entry of own) {
+  for (const entry of shipped) {
     assert.ok(allowedTopLevel.has(entry), `unexpected top-level entry ${entry}`);
   }
   // Any rocketprompt-only machinery would have to show up in the content script.
@@ -151,5 +163,33 @@ test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal 
     .join('\n');
   for (const forbidden of ['toggleModal', 'prompt-main-search', 'contextMenus', 'clipboardWrite']) {
     assert.ok(!content.includes(forbidden), `${forbidden} must not appear in the extension code`);
+  }
+});
+
+test('working material stays out of the repository: docs/ and project/ are untracked and ignored', () => {
+  // The evidence directories must remain on disk (nothing is deleted) ...
+  assert.ok(fs.existsSync(path.join(ROOT, 'docs')), 'docs/ must still exist on disk');
+  assert.ok(fs.existsSync(path.join(ROOT, 'project', 'screenshots')), 'project/screenshots/ must still exist on disk');
+  // ... but git must not track them, so they never reach an outside user.
+  const tracked = execFileSync('git', ['ls-files', 'docs', 'project'], {
+    cwd: ROOT, encoding: 'utf8',
+  }).trim();
+  assert.equal(tracked, '', `docs/ and project/ must not be tracked, got:\n${tracked}`);
+
+  // .gitignore is what keeps them out, and .local/ is the redirected output dir.
+  const ignore = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
+  for (const rule of ['docs/', 'project/', '.local/']) {
+    assert.ok(
+      ignore.split('\n').some((line) => line.trim() === rule),
+      `.gitignore must contain a ${rule} rule`
+    );
+  }
+
+  // git agrees: they are ignored, not reported as deletions of tracked files.
+  const status = execFileSync('git', ['status', '--short', '--', 'docs', 'project'], {
+    cwd: ROOT, encoding: 'utf8',
+  }).trim();
+  for (const line of status.split('\n').filter(Boolean)) {
+    assert.ok(line.startsWith('!!'), `docs/ and project/ must show as ignored, got: ${line}`);
   }
 });
