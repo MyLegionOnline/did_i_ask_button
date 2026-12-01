@@ -7,7 +7,19 @@ const assert = require('node:assert/strict');
 
 const { createPage, loadModules } = require('./helpers/dom');
 
-const PROMPT = 'Разве я просил тебя об этом где-то?';
+// A multi-line prompt, matching the shipped default (R-002): the editor must
+// carry the newlines through every strategy verbatim.
+const PROMPT = [
+  'STOP. Your last response does not meet my expectations.',
+  'Do not guess what I meant, and do not generate new outputs based on assumptions.',
+  'Follow this algorithm strictly:',
+  '1. Briefly acknowledge that the current output is incorrect.',
+  '2. Ask me exactly 3 specific clarifying questions to determine:',
+  'a) My actual goal.',
+  'b) What exactly was flawed in your approach or previous response.',
+  '3. Stop and wait for my answers. Do not take any further action on the task or generate any new content until I reply.',
+  'Ask these questions right now.',
+].join('\n');
 
 /** A page with the modules loaded and the host's platform adapter resolved. */
 function setup(url, html) {
