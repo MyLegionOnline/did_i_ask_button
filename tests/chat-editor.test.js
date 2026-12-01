@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 
 const { createPage, loadModules } = require('./helpers/dom');
 
-const PROMPT = 'Разве я просил тебя об этом где-то?';
+const PROMPT = 'Why did you do that without asking me?';
 
 /** A page with the modules loaded and the host's platform adapter resolved. */
 function setup(url, html) {
