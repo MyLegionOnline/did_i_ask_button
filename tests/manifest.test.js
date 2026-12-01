@@ -137,13 +137,24 @@ test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal 
   for (const forbidden of ['popup.html', 'popup.js', 'popup.css', 'background.js', 'content.bundle.js']) {
     assert.ok(!own.includes(forbidden), `${forbidden} must not exist`);
   }
+  // What the repository actually ships: top-level entries that git does not
+  // ignore. Working material that stays on disk but is ignored (docs/, project/,
+  // .local/, .legion/, node_modules/) is not part of the shipped repository.
+  const shipped = own.filter((entry) => {
+    try {
+      execFileSync('git', ['check-ignore', '-q', '--', entry], { cwd: ROOT, stdio: 'ignore' });
+      return false;
+    } catch {
+      return true;
+    }
+  });
   const allowedTopLevel = new Set([
     'manifest.json', 'README.md', 'package.json', 'package-lock.json', '.gitignore',
     'src', 'tools', 'tests', 'demo', 'node_modules', '.git', '.legion',
     // Generated tool output (probes, rendered placement proof) — ignored, never shipped.
     '.local',
   ]);
-  for (const entry of own) {
+  for (const entry of shipped) {
     assert.ok(allowedTopLevel.has(entry), `unexpected top-level entry ${entry}`);
   }
   // Any rocketprompt-only machinery would have to show up in the content script.
