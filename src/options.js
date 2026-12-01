@@ -4,7 +4,7 @@
  *
  * Runs on an ordinary extension page (chrome-extension://…/src/options.html),
  * so chrome.storage is available when the page is opened from chrome://extensions
- * → «Параметры расширения». The page shows an explicit error instead of silently
+ * → "Extension options". The page shows an explicit error instead of silently
  * pretending to save when storage is missing or refuses the write.
  */
 (function initOptions(global) {
@@ -14,8 +14,7 @@
 
   /** User-facing text for every reason storage.js can return. */
   var REASONS = {
-    'no-storage': 'Хранилище расширения недоступно. Откройте страницу через chrome://extensions → «Параметры расширения».',
-    'too-long': 'Промпт слишком длинный. Сократите его и попробуйте снова.',
+    'no-storage': 'Extension storage is unavailable. Open this page from chrome://extensions → "Extension options".',
   };
 
   function config() {
@@ -30,8 +29,20 @@
     return doc ? doc.getElementById(id) : null;
   }
 
+  /** The accepted prompt length, so the error message can name the real limit. */
+  function maxLength() {
+    var max = config().PROMPT_MAX_LENGTH;
+    return typeof max === 'number' && max > 0 ? max : 0;
+  }
+
   function reasonText(reason) {
-    return REASONS[reason] || ('Не удалось выполнить: ' + (reason || 'неизвестная ошибка'));
+    if (reason === 'too-long') {
+      var max = maxLength();
+      return max
+        ? 'The prompt is too long: the limit is ' + max + ' characters. Shorten it and try again.'
+        : 'The prompt is too long. Shorten it and try again.';
+    }
+    return REASONS[reason] || ('Could not complete the action: ' + (reason || 'unknown error'));
   }
 
   function setStatus(text, kind) {
@@ -66,7 +77,7 @@
       })
       .catch(function (err) {
         byId('prompt').value = defaultPrompt();
-        setStatus('Не удалось прочитать промпт: ' + (err && err.message), 'error');
+        setStatus('Could not read the prompt: ' + (err && err.message), 'error');
         return false;
       });
   }
@@ -90,17 +101,17 @@
         }
         if (result.empty) {
           byId('prompt').value = defaultPrompt();
-          setStatus('Пустой промпт не сохранён: используется стандартный текст.', 'ok');
+          setStatus('Empty prompt was not saved: the default text is used instead.', 'ok');
           return true;
         }
         setStatus(
-          result.savedIn === 'local' ? 'Промпт сохранён (chrome.storage.local).' : 'Промпт сохранён.',
+          result.savedIn === 'local' ? 'Prompt saved (chrome.storage.local).' : 'Prompt saved.',
           'ok'
         );
         return true;
       })
       .catch(function (err) {
-        setStatus('Не удалось сохранить промпт: ' + (err && err.message), 'error');
+        setStatus('Could not save the prompt: ' + (err && err.message), 'error');
         return false;
       });
   }
@@ -122,11 +133,11 @@
           return false;
         }
         byId('prompt').value = defaultPrompt();
-        setStatus('Хранилище очищено: снова используется стандартный промпт.', 'ok');
+        setStatus('Storage cleared: the default prompt is used again.', 'ok');
         return true;
       })
       .catch(function (err) {
-        setStatus('Не удалось очистить хранилище: ' + (err && err.message), 'error');
+        setStatus('Could not clear the storage: ' + (err && err.message), 'error');
         return false;
       });
   }
