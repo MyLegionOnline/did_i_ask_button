@@ -13,7 +13,7 @@
  * What this can and cannot prove: jsdom has no layout engine and no image
  * decoder, so the stand reports 0x0 boxes and naturalWidth 0 here. The pixel
  * size, the alpha channel and the top-right position are therefore checked in a
- * real browser (see docs/verification.md) and against the PNG header.
+ * real browser by a person and against the PNG header.
  */
 import fs from 'node:fs';
 import path from 'node:path';
