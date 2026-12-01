@@ -127,7 +127,7 @@ tools/probe-platforms.py   доступность хостов и маркеры
 tests/                     юнит-тесты (node:test + jsdom)
 tests/harness.html         локальный стенд: имитация чата (React-подобный input + Send)
 demo/button-preview.html   статичный предпросмотр внешнего вида и поведения кнопки
-docs/button-placement.png  доказательство: кнопка поверх макета страницы, размер 1:1
+docs/button-placement.png  доказательство: кнопка поверх макета страницы, высота 57 px
 docs/verification.md       таблица проверки по площадкам и стенду (задача 329ebdf9)
 ```
 
