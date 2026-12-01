@@ -145,6 +145,9 @@ test('the default prompt is baked into the code and is the agreed English text',
   });
   assert.equal(expected.join('\n').length, 528, 'the agreed prompt length (well inside PROMPT_MAX_LENGTH)');
   assert.ok(!config.includes('Разве я просил'), 'the old Russian default is gone');
+  // PROMPT_MAX_LENGTH stays 2000 (R-006) and the storage key stays 'prompt'.
+  assert.match(config, /PROMPT_MAX_LENGTH:\s*2000\b/, 'readable length limit unchanged');
+  assert.match(config, /STORAGE_KEY:\s*'prompt'/, 'storage key unchanged');
 });
 
 test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal layout', () => {
