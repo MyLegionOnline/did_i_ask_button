@@ -55,7 +55,7 @@
     }
   ],
   "action": {
-    "default_title": "Разве я просил?",
+    "default_title": "Did I Ask?",
     "default_icon": {
       "16": "src/icons/icon16.png",
       "48": "src/icons/icon48.png",
