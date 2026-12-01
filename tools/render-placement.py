@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Render proof that the button is drawn from the artwork at its own pixel size
-in the top-right corner of a chat page, with the alpha channel intact.
+"""Render proof that the button is drawn from the artwork in the top-right
+corner of a chat page at the height the stylesheet asks for (57 px), with the
+aspect ratio preserved and the alpha channel intact.
 
 This is not a substitute for loading the extension in Chrome (that needs a real
 browser); it composites the shipped PNG exactly as the page would, using the
-geometry declared in src/button.css (top: 12px, right: 12px), and writes the
-result to docs/button-placement.png.
+geometry declared in src/button.css (top: 12px, right: 12px, height: 57px,
+width: auto -> derived from the aspect ratio), and writes the result to
+docs/button-placement.png.
 
 Usage:
     python3 tools/render-placement.py <src/button/button.png> <docs/button-placement.png>
@@ -20,6 +22,8 @@ from PIL import Image, ImageDraw
 
 VIEWPORT = (1280, 800)
 TOP, RIGHT = 12, 12
+# Kept in sync with src/button.css (height: 57px, width: auto).
+DISPLAY_HEIGHT = 57
 CHAT_BG = (255, 255, 255)
 HEADER_BG = (246, 247, 249)
 
@@ -36,8 +40,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     with Image.open(src) as raw:
-        button = raw.convert("RGBA")
-    width, height = button.size
+        artwork = raw.convert("RGBA")
+    art_width, art_height = artwork.size
+
+    # What the browser does with `height: 57px; width: auto`.
+    width = max(1, round(art_width * DISPLAY_HEIGHT / art_height))
+    button = artwork.resize((width, DISPLAY_HEIGHT), Image.LANCZOS)
 
     canvas = Image.new("RGB", VIEWPORT, CHAT_BG)
     draw = ImageDraw.Draw(canvas)
