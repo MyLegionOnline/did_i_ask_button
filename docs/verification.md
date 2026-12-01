@@ -88,7 +88,7 @@
 | Хранилище → промпт | пусто → зашитый дефолт; сохранение своей версии; очистка → снова дефолт | PASS |
 | Клик → вставка+отправка | вставка текста (input-событие), ровно одна отправка, метод `send-button` | PASS |
 | Виджет | монтируется ровно один раз, это `<img>` с упакованным PNG | PASS |
-| CSS | `position: fixed`, `top/right: 12px`, `width/height: auto` | PASS |
+| CSS | `position: fixed`, `top/right: 12px`, высота 57 px при `width: auto` | PASS |
 | Манифест | нет `default_popup`, нет `background` | PASS |
 | Все 8 площадок на стенде | chatgpt, claude, gemini, perplexity, deepseek, qwen, kimi, zai | PASS (8/8) |
 | Покрытие хостов | все 13 host-паттернов манифеста (11 хостов + `www`-варианты, 8 сервисов) монтируют кнопку | PASS (13/13) |
