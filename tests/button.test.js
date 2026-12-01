@@ -100,7 +100,7 @@ test('one click inserts the prompt and submits it without opening any window', a
   window.document.querySelector('#chat-provoker-button').click();
   await waitFor(() => sendClicks() > 0);
 
-  assert.equal(textarea.value, 'Разве я просил тебя об этом где-то?', 'prompt inserted');
+  assert.equal(textarea.value, DEFAULT, 'prompt inserted');
   assert.equal(inputEvents, 1, 'React saw an input event');
   assert.equal(sendClicks(), 1, 'message sent by the extension, no manual Send');
   assert.equal(window.document.querySelectorAll('a[target]').length, 0, 'no link/target was added');
