@@ -1,44 +1,45 @@
-# Разве я просил? — Chrome-расширение
+# Did I Ask? — Chrome extension
 
-Шуточное расширение для Chrome (Manifest V3): на страницах поддерживаемых AI-чатов
-в правом верхнем углу появляется плавающая кнопка-картинка. Один клик по ней
-вставляет в поле ввода заранее заготовленный промпт
-**«Разве я просил тебя об этом где-то?»** и сразу отправляет его в чат.
+A joke extension for Chrome (Manifest V3): on the pages of the supported AI chats a
+floating picture button appears in the top-right corner. A single click on it
+inserts a prepared prompt into the input box and sends it to the chat right away.
 
-* Никаких popup, модалок и отдельных окон для самого действия: клик по кнопке
-  вставляет промпт и отправляет его прямо на странице чата (отдельной вкладкой
-  открывается только страница настроек).
-* Кнопка рисуется ровно из предоставленной картинки и выводится с сохранением
-  пропорций при ограничении по высоте 57 px (см. «Картинка кнопки»).
-* Расширение написано с нуля. Это **не** форк `rocketprompt`: оттуда взяты
-  только список поддерживаемых площадок и идея адаптеров поиска поля ввода.
+* No popups, modals or extra windows for the action itself: a click on the button
+  inserts the prompt and sends it directly on the chat page (only the options page
+  opens in a separate tab).
+* The button is drawn from the supplied picture as-is and is displayed with its
+  aspect ratio kept, capped at a height of 57 px (see "Button artwork").
+* The extension is written from scratch. It is **not** a fork of `rocketprompt`:
+  only the list of supported platforms and the idea of input-field adapter lookup
+  were taken from there.
 
 ---
 
-## Установка (Load unpacked)
+## Install (Load unpacked)
 
-1. Скачайте/склонируйте этот репозиторий на диск.
-2. Откройте Chrome и перейдите по адресу `chrome://extensions`.
-3. Включите **Режим разработчика** (переключатель «Developer mode» в правом
-   верхнем углу страницы расширений).
-4. Нажмите **«Загрузить распакованное расширение»** (Load unpacked).
-5. Выберите **корневую папку репозитория** — ту, в которой лежит
-   `manifest.json` (важно: именно корень, а не `src/`).
-6. Расширение «Разве я просил?» появится в списке. Убедитесь, что оно включено.
-7. Откройте любую из поддерживаемых площадок (см. ниже) — в правом верхнем углу
-   страницы чата сразу появится кнопка.
+1. Download/clone this repository to disk.
+2. Open Chrome and go to `chrome://extensions`.
+3. Turn on **Developer mode** (the "Developer mode" switch in the top-right corner
+   of the extensions page).
+4. Click **Load unpacked**.
+5. Select the **repository root folder** — the one that contains `manifest.json`
+   (important: the root itself, not `src/`).
+6. "Did I Ask?" appears in the list. Make sure it is enabled.
+7. Open any of the supported platforms (see below) — the button appears in the
+   top-right corner of the chat page immediately.
 
-Обновить после изменений в коде: на `chrome://extensions` нажмите кнопку
-обновления (⟳) у карточки расширения, затем перезагрузите страницу чата (F5).
+To update after a code change: on `chrome://extensions` click the reload button
+(⟳) on the extension card, then reload the chat page (F5).
 
-Никакой публикации в Chrome Web Store не требуется — расширение ставится вручную.
+No publishing to the Chrome Web Store is required — the extension is installed
+by hand.
 
-## Поддерживаемые площадки
+## Supported platforms
 
-Площадки те же, что в [qhkm/rocketprompt](https://github.com/qhkm/rocketprompt) —
-8 сервисов / 11 хостов:
+The platforms are the same as in [qhkm/rocketprompt](https://github.com/qhkm/rocketprompt) —
+8 services / 11 hosts:
 
-| # | Площадка | Хосты |
+| # | Platform | Hosts |
 |---|---|---|
 | 1 | ChatGPT | `chat.openai.com`, `chatgpt.com` |
 | 2 | Claude | `claude.ai` |
@@ -49,210 +50,227 @@
 | 7 | Kimi | `kimi.com`, `kimi.moonshot.cn` |
 | 8 | Z.ai | `chat.z.ai` |
 
-На любой другой странице расширение не делает ничего (content script вообще не
-запускается — в манифесте нет `<all_urls>`).
+On any other page the extension does nothing at all (the content script is never
+even started — the manifest has no `<all_urls>`).
 
-## Как работает клик
+## How a click works
 
-1. Из `chrome.storage` читается промпт пользователя; если хранилище пустое —
-   берётся дефолт, зашитый в `src/config.js`.
-2. Текст вставляется в поле ввода (композер) страницы:
-   * для `<textarea>` / `<input>` — через нативный сеттер `value` из прототипа,
-     чтобы сработал `onChange` у React/Vue;
-   * для rich-редакторов (ProseMirror — ChatGPT/Claude) — командой
-     `document.execCommand('insertText')`, чтобы не разъехалось внутреннее
-     состояние редактора;
-   * для Lexical (Perplexity, Kimi) и Quill (Gemini) — HTML из абзацев `<p>`,
-     потому что эти редакторы форматируют текст построчно.
-3. В любом случае диспатчатся события `input` (как `InputEvent` с
-   `inputType: 'insertText'`) и `change`.
-4. Через `SEND_DELAY_MS` (60 мс, чтобы интерфейс успел активировать кнопку
-   Send) нажимается кнопка отправки — по селекторам площадки, а если её нет,
-   в композер отправляется `Enter`. Ручное нажатие Send не требуется.
+1. The user's prompt is read from `chrome.storage`; if the storage is empty, the
+   default baked into `src/config.js` is used.
+2. The text is inserted into the page's input field (composer):
+   * for `<textarea>` / `<input>` — through the native `value` setter from the
+     prototype, so React/Vue `onChange` fires;
+   * for rich editors (ProseMirror — ChatGPT/Claude) — with
+     `document.execCommand('insertText')`, so the editor's internal state does not
+     get out of sync;
+   * for Lexical (Perplexity, Kimi) and Quill (Gemini) — HTML built from `<p>`
+     paragraphs, because those editors format text line by line.
+3. Either way, `input` (as an `InputEvent` with `inputType: 'insertText'`) and
+   `change` events are dispatched.
+4. After `SEND_DELAY_MS` (60 ms, so the UI has time to enable the Send button) the
+   send button is clicked — using the platform's selectors, and if there is none,
+   `Enter` is sent to the composer. No manual Send click is needed.
 
-Если у площадки поменялись селекторы, срабатывает общий фолбэк
-(`textarea`, `[contenteditable]`, `button[type=submit]`, `button[aria-label*=Send]`),
-поэтому кнопка продолжает работать.
+If a platform changes its selectors, the generic fallback works (`textarea`,
+`[contenteditable]`, `button[type=submit]`, `button[aria-label*=Send]`), so the
+button keeps working.
 
-Повторный клик в течение `CLICK_REARM_MS` (1200 мс) игнорируется, чтобы случайный
-двойной клик не отправил промпт дважды.
+A repeated click within `CLICK_REARM_MS` (1200 ms) is ignored, so an accidental
+double click cannot send the prompt twice.
 
-## Настройка промпта
+## Configuring the prompt
 
-В коде зашит дефолтный промпт: **«Разве я просил тебя об этом где-то?»**
-
-Пользователь может посмотреть его и переписать: на `chrome://extensions` у
-карточки расширения нажмите **«Подробнее» → «Параметры расширения»**
-(страница откроется в отдельной вкладке — `options_ui.open_in_tab: true`).
-Там видно текущий текст, который отправит кнопка, его можно отредактировать и
-нажать **«Сохранить»**; кнопка **«Вернуть стандартный»** очищает хранилище, и
-снова действует дефолт. После сохранения перезагружать страницу чата не нужно:
-следующий клик по кнопке уже берёт новую версию.
-
-Хранение (`src/storage.js`):
-
-* ключ `prompt`; запись идёт в `chrome.storage.sync`, а если sync отказывает
-  (квота, выключенная синхронизация) — в `chrome.storage.local`;
-* чтение проверяет `sync`, затем `local`; если значения нет, оно не строка или
-  состоит только из пробелов, используется дефолт из `src/config.js`;
-* `savePrompt()` не глотает ошибки: страница настроек показывает причину, а не
-  молчаливое «сохранено». Пустое поле не сохраняется — оно очищает перезапись;
-* слишком длинный текст (`PROMPT_MAX_LENGTH = 2000`) отклоняется до записи:
-  кириллица в UTF-8 весит 2 байта на символ, а у `chrome.storage.sync` квота
-  8 КБ на элемент, поэтому лимит держит запись внутри квоты;
-* `onPromptChanged()` позволяет content script подхватывать изменения на лету,
-  если страница чата уже открыта.
-
-## Структура репозитория
+The default prompt is baked into the code. The current built-in text is:
 
 ```
-manifest.json              манифест MV3: matches, content_scripts, иконки, web_accessible_resources
-src/config.js              дефолтный промпт и константы
-src/platforms.js           реестр 8 площадок: хосты, селекторы поля ввода и Send, тип редактора
-src/chat-editor.js         вставка текста + отправка (нативный сеттер, execCommand, HTML, Enter-фолбэк)
-src/button.js              плавающая кнопка: монтирование и обработчик клика
-src/button.css             стили кнопки (fixed, правый верхний угол, высота 57 px, ширина по пропорциям)
-src/storage.js             чтение и запись промпта в chrome.storage (sync → local) с фолбэком на дефолт
-src/options.html           страница настроек: показать / переписать / сбросить промпт
-src/options.js             логика страницы настроек (загрузка, сохранение, ошибки)
-src/content.js             точка входа content script: связывает всё вместе
-src/button/button.png      картинка кнопки: исходный файл, конвертированный 1:1 в PNG
-src/icons/icon16|48|128.png  иконки расширения (техническое требование Chrome)
-tools/convert-button.py    скрипт конвертации .tif → .png 1:1 с проверкой пикселей
-tools/make-icons.py        скрипт получения иконок из исходной картинки
-tools/render-placement.py  скрипт-доказательство размещения кнопки на странице
-tools/verify-harness.mjs   headless-прогон стенда: 65 сценариев вставки+отправки
-tools/probe-live-dom.mjs   прогон настоящего content script на реальных страницах площадок
-tools/probe-platforms.py   доступность хостов и маркеры композера в статическом HTML
-tests/                     юнит-тесты (node:test + jsdom)
-tests/harness.html         локальный стенд: имитация чата (React-подобный input + Send)
-demo/button-preview.html   статичный предпросмотр внешнего вида и поведения кнопки
+STOP. Your last response does not meet my expectations.
+Do not guess what I meant, and do not generate new outputs based on assumptions.
+Follow this algorithm strictly:
+1. Briefly acknowledge that the current output is incorrect.
+2. Ask me exactly 3 specific clarifying questions to determine:
+a) My actual goal.
+b) What exactly was flawed in your approach or previous response.
+3. Stop and wait for my answers. Do not take any further action on the task or generate any new content until I reply.
+Ask these questions right now.
 ```
 
-Материалы проверки (отчёт по площадкам и стенду, скриншоты стенда, сырые
-пробы, отрисовка размещения кнопки) — рабочие материалы этой комнаты. Они
-лежат на диске, но **в репозиторий не поставляются**: соответствующие каталоги
-не отслеживаются git и перечислены в `.gitignore`. Генерируемые выводы
-инструментов складываются в игнорируемый `.local/`.
+The user can look at it and rewrite it: on `chrome://extensions`, on the extension
+card click **Details → Extension options** (the page opens in a separate tab —
+`options_ui.open_in_tab: true`). There the current text that the button will send
+is shown, it can be edited and saved with **Save**; the **Restore default** button
+clears the storage and the default applies again. After saving, the chat page does
+not have to be reloaded: the next click on the button already uses the new version.
 
+Storage (`src/storage.js`):
 
-Кода rocketprompt в репозитории нет: ни `popup.html/js`, ни `background.js`,
-ни менеджера промптов (папки, категории, поиск), ни хоткеев, ни контекстного
-меню. Из «sync» здесь есть только то, что согласовано в Q-004: сам промпт лежит
-в `chrome.storage.sync` с фолбэком на `chrome.storage.local` — не менеджер
-промптов из rocketprompt.
+* the key is `prompt`; writes go to `chrome.storage.sync`, and if sync refuses
+  (quota, synchronization switched off) — to `chrome.storage.local`;
+* reads check `sync`, then `local`; if the value is missing, is not a string or
+  contains only whitespace, the default from `src/config.js` is used;
+* `savePrompt()` does not swallow errors: the options page shows the reason
+  instead of a silent "saved". An empty field is not saved — it clears the
+  override;
+* text that is too long is rejected before writing: the readable limit is
+  `PROMPT_MAX_LENGTH = 2000` characters and it is unchanged (Cyrillic in UTF-8
+  takes 2 bytes per character, and `chrome.storage.sync` has a quota of 8 KB per
+  item, so the limit keeps a write inside the quota);
+* `onPromptChanged()` lets the content script pick up changes on the fly while
+  the chat page is already open.
 
-## Картинка кнопки
+## Repository layout
 
-Исходник — готовое изображение с прозрачностью, которое пользователь запретил
-перерисовывать. Оно лежит вне репозитория, во входных файлах комнаты, в формате
-`.tif`, который браузер не умеет отображать. Поэтому файл сконвертирован в PNG
-**1:1** — это смена контейнера, а не перерисовка:
+```
+manifest.json              MV3 manifest: matches, content_scripts, icons, web_accessible_resources
+src/config.js              default prompt and constants
+src/platforms.js           registry of the 8 platforms: hosts, composer and Send selectors, editor type
+src/chat-editor.js         insert text + send (native setter, execCommand, HTML, Enter fallback)
+src/button.js              floating button: mounting and click handler
+src/button.css             button styles (fixed, top-right corner, height 57 px, width from the aspect ratio)
+src/storage.js             reading and writing the prompt in chrome.storage (sync → local) with a default fallback
+src/options.html           options page: view / rewrite / reset the prompt
+src/options.js             options page logic (loading, saving, errors)
+src/content.js             content script entry point: wires everything together
+src/button/button.png      button picture: the source file, converted 1:1 to PNG
+src/icons/icon16|48|128.png  extension icons (a technical Chrome requirement)
+tools/convert-button.py    .tif → .png conversion script, 1:1 with a pixel check
+tools/make-icons.py        script that derives the icons from the source picture
+tools/render-placement.py  script that renders proof of the button placement on a page
+tools/verify-harness.mjs   headless run of the stand: 65 insert+send scenarios
+tools/probe-live-dom.mjs   runs the real content script on live platform pages
+tools/probe-platforms.py   host reachability and composer markers in the static HTML
+tests/                     unit tests (node:test + jsdom)
+tests/harness.html         local stand: a mock chat (React-like input + Send)
+demo/button-preview.html   static preview of the button's look and behaviour
+```
 
-* исходный файл: `2372 × 772`, RGBA (альфа-канал присутствует);
-* `src/button/button.png`: `2372 × 772`, RGBA, 8 бит на канал, альфа сохранена;
-* ни ресайза, ни кропа, ни изменения цвета — пиксели сравниваются побайтово
-  скриптом `tools/convert-button.py`, который завершается ошибкой, если данные
-  не совпали.
+Verification material (the platform and stand reports, stand screenshots, raw
+probes, the button placement rendering) is working material of this room. It
+lives on disk inside the room, but it is **not shipped in the repository**: those
+directories are not tracked by git and are listed in `.gitignore`.
 
-Кнопка выводится с ограничением по высоте: в `src/button.css` у картинки стоит
-`height: 57px` (и `max-height: 57px`) при `width: auto`, поэтому браузер сам
-считает ширину из пропорций исходника — `2372 / 772 × 57 ≈ 175 px`. Ни `zoom`,
-ни `transform: scale`, ни фиксированной ширины в стилях нет: картинка не
-искажается и не обрезается, а сам файл `button.png` не перерисовывается.
-Иконки в `src/icons/` — отдельный технический артефакт, который требует Chrome;
-они сделаны из той же картинки и на кнопку не влияют.
+None of the rocketprompt code is in this repository: no `popup.html/js`, no
+`background.js`, no prompt manager (folders, categories, search), no hotkeys, no
+context menu. The only "sync" here is what was agreed in Q-004: the prompt itself
+lives in `chrome.storage.sync` with a fallback to `chrome.storage.local` — not a
+prompt manager from rocketprompt.
 
-## Тесты
+## Button artwork
+
+The source is a ready-made image with transparency that the user forbade to
+redraw. It lives outside the repository, in the room's input files, in the `.tif`
+format that a browser cannot display. The file was therefore converted to PNG
+**1:1** — that is a container change, not a redraw:
+
+* source file: `2372 × 772`, RGBA (the alpha channel is present);
+* `src/button/button.png`: `2372 × 772`, RGBA, 8 bits per channel, alpha kept;
+* no resize, no crop, no colour change — the pixels are compared byte by byte by
+  `tools/convert-button.py`, which fails if the data does not match.
+
+The button is displayed with a height cap: in `src/button.css` the picture has
+`height: 57px` (and `max-height: 57px`) with `width: auto`, so the browser derives
+the width from the aspect ratio of the source — `2372 / 772 × 57 ≈ 175 px`. There
+is neither `zoom` nor `transform: scale` nor a fixed width in the stylesheet: the
+picture is not distorted and not cropped, and the `button.png` file itself is
+never redrawn. The icons in `src/icons/` are a separate technical artifact that
+Chrome requires; they are made from the same picture and do not affect the button.
+
+Shown at 1:1 the `2372 × 772` banner would take roughly 185% of the width of a
+1280 px viewport and run off the left edge, covering the chat, so the owner asked
+for the proportions to be kept and the displayed height to be capped at 57 px.
+If the whole picture ever has to fit on an ordinary screen, the owner's one-line
+fix is `max-width: 320px` in `src/button.css`; that is a display-size change in
+CSS only — the shipped asset stays the 1:1 PNG conversion of the original `.tif`
+and resizing or cropping the file is forbidden by the earlier spec and has not
+been done.
+
+## Tests
 
 ```bash
-npm install     # один раз: ставится только jsdom (devDependency)
+npm install     # once: installs jsdom only (a devDependency)
 npm test
 ```
 
-73 теста на встроенном `node:test` с `jsdom` (7 файлов `tests/*.test.js`).
-Проверяется то, что можно проверить без реальных аккаунтов:
+73 tests on the built-in `node:test` with `jsdom` (7 files, `tests/*.test.js`).
+They cover what can be checked without real accounts:
 
-* манифест: MV3, нет `default_popup`/`background`, нет `<all_urls>`, все
-  перечисленные файлы существуют, все 11 хостов есть и в `matches`, и в
+* the manifest: MV3, no `default_popup`/`background`, no `<all_urls>`, every file
+  it lists exists, all 11 hosts are present both in `matches` and in
   `host_permissions`;
-* картинка: PNG `2372 × 772`, RGBA, альфа сохранена; иконки 16/48/128;
-* реестр площадок: все 8 сервисов, нормализация регистра и `www`, «чужие» хосты
-  (`example.com`, `chatgpt.com.evil.io`) не совпадают;
-* вставка и отправка для каждой стратегии редактора: textarea, ProseMirror,
-  Lexical, Quill, плюс фолбэк на Enter и на изменившиеся селекторы;
-* HTML экранируется — промпт не может внедрить разметку в композер;
-* хранилище: дефолт при пустом значении, приоритет `sync` над `local`,
-  сохранённый промпт используется как есть, ошибка хранилища не ломает кнопку,
-  запись уходит в `sync` с фолбэком на `local`, отказ обоих хранилищ возвращает
-  причину, пустое значение очищает перезапись, слишком длинный текст отклоняется;
-* страница настроек: показывает дефолт при пустом хранилище и сохранённую версию
-  при непустом, сохраняет правку, кнопка «Вернуть стандартный» возвращает дефолт,
-  ошибки записи показываются текстом, без `chrome.storage` страница не падает;
-* связка «настройки → кнопка»: сохранённый на странице промпт — ровно тот текст,
-  который клик по кнопке вставляет и отправляет в чат, а после очистки хранилища
-  снова уходит дефолт;
-* сама кнопка: монтируется один раз, рисует упакованный PNG, не работает на
-  неподдерживаемых страницах, один клик = одна отправка, двойной клик не
-  отправляет дважды, клик ничего не открывает;
-* состав репозитория: рабочие материалы проверки остаются на диске, но git их
-  не отслеживает — `git ls-files` по каталогам материалов пуст, сами каталоги
-  видны только как ignored, а в `.gitignore` закреплены соответствующие правила
-  (плюс `.local/` для генерируемых выводов).
+* the picture: PNG `2372 × 772`, RGBA, alpha kept; icons 16/48/128;
+* the platform registry: all 8 services, case and `www` normalization, and
+  "foreign" hosts (`example.com`, `chatgpt.com.evil.io`) do not match;
+* insert and send for every editor strategy: textarea, ProseMirror, Lexical,
+  Quill, plus the fallbacks to Enter and to changed selectors;
+* HTML is escaped — a prompt cannot inject markup into the composer;
+* storage: the default when the value is empty, `sync` taking priority over
+  `local`, a saved prompt being used as-is, a storage error not breaking the
+  button, a write going to `sync` with a fallback to `local`, both stores failing
+  returning the reason, an empty value clearing the override, and an over-long
+  text being rejected;
+* the options page: it shows the default with an empty storage and the saved
+  version with a non-empty one, it saves an edit, **Restore default** brings the
+  default back, write errors are shown as text, and the page does not break
+  without `chrome.storage`;
+* the "options → button" link: the prompt saved on the page is exactly the text
+  that a click on the button inserts and sends to the chat, and after the storage
+  is cleared the default is sent again;
+* the button itself: it mounts once, paints the packaged PNG, does nothing on
+  unsupported pages, one click means one send, a double click does not send
+  twice, and a click does not open anything;
+* the repository contents: the verification working material stays on disk but git
+  does not track it — `git ls-files` over the material directories is empty, those
+  directories only show up as ignored, and the matching rules are pinned in
+  `.gitignore`.
 
-Проверка на стенде и на реальных площадках выполняется так (сырые результаты
-складываются в игнорируемый `.local/`, отчёт по ним — рабочий материал
-комнаты, в репозиторий не поставляется):
+The stand and live-platform checks are run like this (raw results go to a
+git-ignored scratch directory, and the report on them is room working material
+that is not shipped in the repository):
 
 ```bash
-npm run test:harness      # 65 сценариев стенда tests/harness.html
-npm run probe:live-dom    # настоящий content script на реальных страницах площадок
-npm run probe:platforms   # доступность хостов и маркеры композера
+npm run test:harness      # 65 stand scenarios from tests/harness.html
+npm run probe:live-dom    # the real content script on live platform pages
+npm run probe:platforms   # host reachability and composer markers
 ```
 
-Стенд `tests/harness.html` — это имитация страницы чата без аккаунтов: поле ввода
-с React-подобным обработчиком `input` и кнопка Send, которая логирует отправленный
-текст; подключаются те же файлы, что и в `manifest.json`. Ручная проверка в живом
-Chrome (Load unpacked, ChatGPT и Claude) требует реальных аккаунтов, которых в
-комнате нет: протокол и таблица для проверяющего — рабочий материал этой
-комнаты, в репозиторий он не поставляется.
+The stand `tests/harness.html` is a mock chat page without accounts: an input
+field with a React-like `input` handler and a Send button that logs the text it is
+sent; it loads the same files as `manifest.json`. Checking the extension in a live
+Chrome (Load unpacked, ChatGPT and Claude) needs real accounts that this room does
+not have, so that check is left to the person installing the extension, and no
+live browser verification was performed here.
 
-### Что осталось непроверенным
+### What has not been verified
 
-* Страница настроек не открывалась вживую в Chrome (браузер в контейнере не
-  запускается, см. ниже). Её поведение воспроизводится тестами на настоящих
-  `options.html` / `options.js` в `jsdom`: разметка страницы читается из
-  самого файла, скрипты подключаются в том же порядке, что и в браузере, а
-  `chrome.storage` подменяется фейком с `chrome.runtime.lastError`. Ручная
-  проверка шага «Параметры расширения» входит в задачу с живыми площадками.
-* Реальная отправка сообщения на живых площадках: селекторы взяты из
-  актуальных страниц, но интерфейсы меняются, и аккаунтов в комнате нет.
-  Наиболее вероятное место поломки — ChatGPT/Claude, где редактор ProseMirror
-  и кнопка Send может быть неактивна до перерисовки (поэтому и стоит задержка
-  60 мс).
-* Запуск расширения в настоящем Chrome: в контейнере этой комнаты нет ни
-  `libglib-2.0`, ни root-прав, поэтому браузер здесь не запускается, и
-  скриншот страницы чата с установленным расширением снять не удалось. Вместо
-  этого геометрия кнопки проверена тестом на каскаде CSS и отрисовкой
-  `.local/button-placement.png` (генерируемый файл, в репозиторий не
-  поставляется); сама установка — это шаг человека
-  (`chrome://extensions` → Load unpacked, см. выше).
-* **Размер кнопки.** [#R-005] просит выводить картинку «в текущем размере как
-  есть», но desktop-баннер `2372 × 772` на экране шириной 1280 px занимал бы
-  ~185% ширины области просмотра и уходил бы за левый край, закрывая чат. По
-  требованию владельца пропорции сохранены, а высота кнопки ограничена 57 px:
-  в `src/button.css` стоит `height: 57px` (плюс `max-height: 57px`) при
-  `width: auto`, поэтому ширина выводится браузером из пропорций исходника —
-  `2372 / 772 × 57 ≈ 175 px`. Ширина отдельно не ограничена намеренно: ~175 px
-  и есть ожидаемый результат. Картинка не искажается и не обрезается, а сам
-  файл `src/button/button.png` остаётся PNG-конверсией исходного `.tif` 1:1:
-  меняется только размер отображения в CSS, ресайз или кроп файла запрещены
-  [#R-006] и не выполнялись.
+* The options page was never opened live in Chrome (the browser cannot start in
+  the container, see below). Its behaviour is reproduced by tests running the real
+  `options.html` / `options.js` in `jsdom`: the page markup is read from the file
+  itself, the scripts are loaded in the same order as in the browser, and
+  `chrome.storage` is replaced by a fake with `chrome.runtime.lastError`.
+* Really sending a message on live platforms: the selectors come from the current
+  pages, but interfaces change and this room has no accounts. The most likely
+  place to break is ChatGPT/Claude, where the editor is ProseMirror and the Send
+  button may stay disabled until a re-render (hence the 60 ms delay).
+* Running the extension in a real Chrome: this room's container has neither
+  `libglib-2.0` nor root rights, so a browser cannot start here and no screenshot
+  of a chat page with the extension installed could be taken. Instead, the button
+  geometry is checked by a test on the CSS cascade and by the placement rendering
+  produced by `tools/render-placement.py`. Installing the extension is a manual
+  step for a human (`chrome://extensions` → Load unpacked, see above).
+* **The button size.** The earlier spec asks for the picture to be shown "at its
+  current size as-is", but the `2372 × 772` desktop banner would run off the left
+  edge of a 1280 px screen and cover the chat. At the owner's request the aspect
+  ratio is kept and the height is capped at 57 px: `src/button.css` has
+  `height: 57px` (plus `max-height: 57px`) with `width: auto`, so the browser
+  derives the width from the source proportions — `2372 / 772 × 57 ≈ 175 px`. The
+  width is deliberately not capped: ~175 px is the expected result. The picture is
+  neither distorted nor cropped, and `src/button/button.png` stays a 1:1 PNG
+  conversion of the original `.tif`: only the displayed size differs in CSS, while
+  resizing or cropping the file is forbidden by the earlier spec and was not done.
 
-## Ограничения объёма
+## Out of scope
 
-Вне объёма намеренно: менеджер промптов, папки и категории, поиск, хоткей
-`Cmd/Ctrl+Shift+P`, контекстное меню, popup со списком промптов, менеджер
-нескольких промптов с sync-каталогом, публикация в Chrome Web Store.
-Страница настроек одного промпта (`options.html`/`options.js`) — наоборот,
-в объёме: см. раздел «Настройка промпта».
+Deliberately out of scope: the prompt manager, folders and categories, search, the
+`Cmd/Ctrl+Shift+P` hotkey, the context menu, a popup with a prompt list, a
+multi-prompt manager with a sync catalogue, and publishing to the Chrome Web
+Store. The single-prompt options page (`options.html`/`options.js`) is, on the
+contrary, in scope: see the "Configuring the prompt" section.
