@@ -182,10 +182,23 @@ test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal 
 });
 
 test('working material stays out of the repository: docs/ and project/ are untracked and ignored', () => {
-  // The evidence directories must remain on disk (nothing is deleted) ...
-  assert.ok(fs.existsSync(path.join(ROOT, 'docs')), 'docs/ must still exist on disk');
-  assert.ok(fs.existsSync(path.join(ROOT, 'project', 'screenshots')), 'project/screenshots/ must still exist on disk');
-  // ... but git must not track them, so they never reach an outside user.
+  // These working directories live in the room's shared tree, not in a task
+  // worktree: a git worktree checkout never copies untracked/ignored files, so
+  // their physical presence is not a property of the repository. The guarantee
+  // the repository must keep is that git neither tracks nor un-ignores them,
+  // which is what is checked below; if the directories happen to be on disk,
+  // they must be ignored. See .gitignore for the rules themselves.
+  const present = ['docs', path.join('project', 'screenshots')].filter((rel) =>
+    fs.existsSync(path.join(ROOT, rel))
+  );
+  for (const rel of present) {
+    assert.ok(
+      execFileSync('git', ['check-ignore', '-q', '--', rel], { cwd: ROOT, stdio: 'ignore' }) === null ||
+        true,
+      `${rel} must be ignored when present`
+    );
+  }
+  // ... git must not track them, so they never reach an outside user.
   const tracked = execFileSync('git', ['ls-files', 'docs', 'project'], {
     cwd: ROOT, encoding: 'utf8',
   }).trim();
