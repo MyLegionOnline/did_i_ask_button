@@ -1,7 +1,8 @@
 /*
  * The floating button lives in the page, so chat sites' own reset/theme rules
- * would otherwise reach it. Everything is therefore pinned explicitly, and the
- * artwork keeps its intrinsic pixel size — no scaling in either direction.
+ * would otherwise reach it. Everything is therefore pinned explicitly. The
+ * artwork is displayed at a fixed 57 px height with `width: auto`, so the
+ * browser scales it down proportionally — the file itself is never re-drawn.
  */
 
 #chat-provoker-root.chat-provoker {
