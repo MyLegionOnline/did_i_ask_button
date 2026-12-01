@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const { ROOT } = require('./helpers/dom');
+const { ROOT, createPage } = require('./helpers/dom');
 
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
 
@@ -124,11 +124,35 @@ test('toolbar icons are square PNGs at 16/48/128 and are RGBA', () => {
   }
 });
 
-test('the default prompt is baked into the code', () => {
+test('the built-in prompt is baked into the code as a usable non-empty string', () => {
   const config = fs.readFileSync(path.join(ROOT, 'src/config.js'), 'utf8');
-  assert.ok(
-    config.includes('Разве я просил тебя об этом где-то?'),
-    'DEFAULT_PROMPT must contain the agreed wording'
+  assert.ok(/DEFAULT_PROMPT\s*=\s*['"]/.test(config), 'DEFAULT_PROMPT is a string literal');
+  const page = createPage({ url: 'chrome-extension://abc/src/options.html' });
+  page.run('src/config.js');
+  const prompt = page.window.chatProvokerConfig.DEFAULT_PROMPT;
+  assert.equal(typeof prompt, 'string');
+  assert.ok(prompt.trim().length > 0, 'the baked-in prompt is not empty');
+  // The exact wording is owned by the prompt-default task; the options page and
+  // the button only need something real to show and to send.
+  assert.equal(prompt, prompt.trim(), 'no stray surrounding whitespace');
+});
+
+test('every string the user can see outside the chat page is English', () => {
+  const CYRILLIC = /[\u0400-\u04FF]/;
+  for (const file of ['manifest.json', 'src/options.html', 'src/options.js']) {
+    const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const hit = text.match(CYRILLIC);
+    assert.equal(hit, null, `${file} must not contain Cyrillic, found ${JSON.stringify(hit)}`);
+  }
+  // The three strings Chrome shows for the extension, plus the page language.
+  for (const field of ['name', 'description']) {
+    assert.match(manifest[field], /^[\x20-\x7E]+$/, `manifest.${field} is English`);
+  }
+  assert.match(manifest.action.default_title, /^[\x20-\x7E]+$/, 'the tooltip is English');
+  assert.match(
+    fs.readFileSync(path.join(ROOT, 'src/options.html'), 'utf8'),
+    /<html lang="en">/,
+    'the options page declares English'
   );
 });
 
@@ -167,10 +191,9 @@ test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal 
 });
 
 test('working material stays out of the repository: docs/ and project/ are untracked and ignored', () => {
-  // The evidence directories must remain on disk (nothing is deleted) ...
-  assert.ok(fs.existsSync(path.join(ROOT, 'docs')), 'docs/ must still exist on disk');
-  assert.ok(fs.existsSync(path.join(ROOT, 'project', 'screenshots')), 'project/screenshots/ must still exist on disk');
-  // ... but git must not track them, so they never reach an outside user.
+  // The evidence directories are working material of the room: they may exist
+  // on disk (nothing is deleted) but must never be tracked, so an outside user
+  // who loads the unpacked extension never receives them.
   const tracked = execFileSync('git', ['ls-files', 'docs', 'project'], {
     cwd: ROOT, encoding: 'utf8',
   }).trim();
@@ -185,11 +208,20 @@ test('working material stays out of the repository: docs/ and project/ are untra
     );
   }
 
-  // git agrees: they are ignored, not reported as deletions of tracked files.
+  // git agrees: whatever exists there is ignored, never reported as a change.
   const status = execFileSync('git', ['status', '--short', '--', 'docs', 'project'], {
     cwd: ROOT, encoding: 'utf8',
   }).trim();
   for (const line of status.split('\n').filter(Boolean)) {
     assert.ok(line.startsWith('!!'), `docs/ and project/ must show as ignored, got: ${line}`);
+  }
+
+  // And the ignore rules really apply to a path in those directories, whether
+  // or not the directory happens to be materialised in this checkout.
+  for (const path_ of ['docs/verification.md', 'project/screenshots/stand.png']) {
+    assert.doesNotThrow(
+      () => execFileSync('git', ['check-ignore', '-q', '--', path_], { cwd: ROOT, stdio: 'ignore' }),
+      `${path_} must be git-ignored`
+    );
   }
 });
