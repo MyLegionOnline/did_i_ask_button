@@ -109,7 +109,7 @@ test('reloading the page after saving shows the saved version, and clearing rest
 
   assert.equal(second.areas.sync.prompt, undefined, 'the override was removed from sync');
   assert.equal(second.window.document.getElementById('prompt').value, DEFAULT);
-  assert.match(second.window.document.getElementById('status').textContent, /стандартн/i);
+  assert.match(second.window.document.getElementById('status').textContent, /default/i);
 
   // And a third load really sees the empty store again.
   const third = setup({ sync: { ...second.areas.sync } });
