@@ -72,7 +72,7 @@ test('the button renders the packaged PNG artwork at its intrinsic size', () => 
   const image = window.document.querySelector('#chat-provoker-button img');
   assert.ok(image, 'the button is an image button');
   assert.equal(image.getAttribute('src'), 'chrome-extension://abc123/src/button/button.png');
-  assert.equal(image.alt.length > 0, true, 'accessible name');
+  assert.equal(image.alt, 'Did I ask you to do that?', 'accessible name is the English button label');
   assert.equal(image.getAttribute('draggable'), 'false', 'the artwork is not draggable');
 });
 

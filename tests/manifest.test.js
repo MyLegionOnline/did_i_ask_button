@@ -150,6 +150,18 @@ test('the default prompt is baked into the code and is the agreed English text',
   assert.match(config, /STORAGE_KEY:\s*'prompt'/, 'storage key unchanged');
 });
 
+test('the floating button label is English and reaches the tooltip / accessible name', () => {
+  const config = fs.readFileSync(path.join(ROOT, 'src/config.js'), 'utf8');
+  assert.match(config, /BUTTON_LABEL:\s*'Did I ask you to do that\?'/, 'the English button label is set');
+  assert.ok(!/BUTTON_LABEL:[^\n]*[\u0400-\u04FF]/.test(config), 'no Cyrillic left in the button label');
+  // The label is a user-visible string: it must be what button.js wires up as the
+  // tooltip, the aria-label and the image alt.
+  const button = fs.readFileSync(path.join(ROOT, 'src/button.js'), 'utf8');
+  assert.match(button, /button\.title\s*=\s*opts\.label\s*\|\|\s*cfg\.BUTTON_LABEL/);
+  assert.match(button, /setAttribute\('aria-label',\s*opts\.label\s*\|\|\s*cfg\.BUTTON_LABEL/);
+  assert.match(button, /image\.alt\s*=\s*opts\.label\s*\|\|\s*cfg\.BUTTON_LABEL/);
+});
+
 test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal layout', () => {
   const own = fs.readdirSync(ROOT);
   for (const forbidden of ['popup.html', 'popup.js', 'popup.css', 'background.js', 'content.bundle.js']) {
