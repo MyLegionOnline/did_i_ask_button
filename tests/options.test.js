@@ -15,7 +15,18 @@ const path = require('node:path');
 const { ROOT, createPage, loadModules, optionsPageFiles } = require('./helpers/dom');
 const { installChromeStorage } = require('./helpers/storage-fake');
 
-const DEFAULT = 'Разве я просил тебя об этом где-то?';
+// The English default baked into src/config.js (R-002).
+const DEFAULT = [
+  'STOP. Your last response does not meet my expectations.',
+  'Do not guess what I meant, and do not generate new outputs based on assumptions.',
+  'Follow this algorithm strictly:',
+  '1. Briefly acknowledge that the current output is incorrect.',
+  '2. Ask me exactly 3 specific clarifying questions to determine:',
+  'a) My actual goal.',
+  'b) What exactly was flawed in your approach or previous response.',
+  '3. Stop and wait for my answers. Do not take any further action on the task or generate any new content until I reply.',
+  'Ask these questions right now.',
+].join('\n');
 const OPTIONS_HTML = 'src/options.html';
 
 function optionsMarkup() {

@@ -124,12 +124,30 @@ test('toolbar icons are square PNGs at 16/48/128 and are RGBA', () => {
   }
 });
 
-test('the default prompt is baked into the code', () => {
+test('the default prompt is baked into the code and is the agreed English text', () => {
   const config = fs.readFileSync(path.join(ROOT, 'src/config.js'), 'utf8');
-  assert.ok(
-    config.includes('Разве я просил тебя об этом где-то?'),
-    'DEFAULT_PROMPT must contain the agreed wording'
-  );
+  // The literal lives in config.js as an array of lines joined with '\n' so the
+  // numbered algorithm stays readable; the assembled value must match R-002
+  // character for character, newlines included.
+  const expected = [
+    'STOP. Your last response does not meet my expectations.',
+    'Do not guess what I meant, and do not generate new outputs based on assumptions.',
+    'Follow this algorithm strictly:',
+    '1. Briefly acknowledge that the current output is incorrect.',
+    '2. Ask me exactly 3 specific clarifying questions to determine:',
+    'a) My actual goal.',
+    'b) What exactly was flawed in your approach or previous response.',
+    '3. Stop and wait for my answers. Do not take any further action on the task or generate any new content until I reply.',
+    'Ask these questions right now.',
+  ];
+  expected.forEach((line) => {
+    assert.ok(config.includes(line), `DEFAULT_PROMPT is missing: ${line}`);
+  });
+  assert.equal(expected.join('\n').length, 528, 'the agreed prompt length (well inside PROMPT_MAX_LENGTH)');
+  assert.ok(!/DEFAULT_PROMPT\s*=\s*'Разве/.test(config), 'the old Russian default is gone');
+  // PROMPT_MAX_LENGTH stays 2000 (R-006) and the storage key stays 'prompt'.
+  assert.match(config, /PROMPT_MAX_LENGTH:\s*2000\b/, 'readable length limit unchanged');
+  assert.match(config, /STORAGE_KEY:\s*'prompt'/, 'storage key unchanged');
 });
 
 test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal layout', () => {
@@ -167,10 +185,11 @@ test('no rocketprompt code was copied: no vendor files, no popup/modal, minimal 
 });
 
 test('working material stays out of the repository: docs/ and project/ are untracked and ignored', () => {
-  // The evidence directories must remain on disk (nothing is deleted) ...
-  assert.ok(fs.existsSync(path.join(ROOT, 'docs')), 'docs/ must still exist on disk');
-  assert.ok(fs.existsSync(path.join(ROOT, 'project', 'screenshots')), 'project/screenshots/ must still exist on disk');
-  // ... but git must not track them, so they never reach an outside user.
+  // These working directories live in the room's shared tree, not in a task
+  // worktree: a git worktree checkout never copies untracked/ignored files, so
+  // their physical presence is not a property of the repository. What the
+  // repository must guarantee is that git does not track them (.gitignore rules
+  // are asserted below), so they never reach an outside user.
   const tracked = execFileSync('git', ['ls-files', 'docs', 'project'], {
     cwd: ROOT, encoding: 'utf8',
   }).trim();

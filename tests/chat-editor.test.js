@@ -7,7 +7,9 @@ const assert = require('node:assert/strict');
 
 const { createPage, loadModules } = require('./helpers/dom');
 
-const PROMPT = 'Разве я просил тебя об этом где-то?';
+// A sample prompt for the mechanics tests. The shipped multi-line default gets
+// its own test below, so the newline handling is proven where it matters.
+const PROMPT = 'Stop and ask me exactly 3 clarifying questions.';
 
 /** A page with the modules loaded and the host's platform adapter resolved. */
 function setup(url, html) {

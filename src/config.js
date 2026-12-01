@@ -11,9 +11,22 @@
   /**
    * The prompt baked into the code. Used whenever chrome.storage holds nothing
    * (or only whitespace); the options page (src/options.html) can override it.
+   *
+   * Kept as an array joined with '\n' so the numbered algorithm stays readable
+   * in the source and the exact line breaks survive verbatim.
    * @type {string}
    */
-  var DEFAULT_PROMPT = 'Разве я просил тебя об этом где-то?';
+  var DEFAULT_PROMPT = [
+    'STOP. Your last response does not meet my expectations.',
+    'Do not guess what I meant, and do not generate new outputs based on assumptions.',
+    'Follow this algorithm strictly:',
+    '1. Briefly acknowledge that the current output is incorrect.',
+    '2. Ask me exactly 3 specific clarifying questions to determine:',
+    'a) My actual goal.',
+    'b) What exactly was flawed in your approach or previous response.',
+    '3. Stop and wait for my answers. Do not take any further action on the task or generate any new content until I reply.',
+    'Ask these questions right now.',
+  ].join('\n');
 
   global.chatProvokerConfig = Object.freeze({
     DEFAULT_PROMPT: DEFAULT_PROMPT,
