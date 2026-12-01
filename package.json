@@ -6,8 +6,8 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "test:harness": "node tools/verify-harness.mjs",
-    "probe:live-dom": "node tools/probe-live-dom.mjs --json docs/live-dom-probe.json",
-    "probe:platforms": "python3 tools/probe-platforms.py --json docs/platforms-probe.json",
+    "probe:live-dom": "node tools/probe-live-dom.mjs --json .local/live-dom-probe.json",
+    "probe:platforms": "python3 tools/probe-platforms.py --json .local/platforms-probe.json",
     "convert-button": "python3 tools/convert-button.py",
     "make-icons": "python3 tools/make-icons.py"
   },
