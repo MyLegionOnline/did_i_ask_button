@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Разве я просил?",
+  "name": "Did I Ask?",
   "version": "1.0.0",
-  "description": "Шуточная кнопка в углу AI-чата: вставляет заготовленный промпт и сразу отправляет его.",
+  "description": "A joking button in the corner of an AI chat: it inserts a prepared prompt and sends it right away.",
   "icons": {
     "16": "src/icons/icon16.png",
     "48": "src/icons/icon48.png",
