@@ -15,9 +15,10 @@
  * container: it uses the real DOM of the real sites, but it cannot log in, so it
  * says nothing about whether the button is *visible* or whether the site accepts
  * the submitted message. Those two questions are answered by a person with
- * Chrome and accounts — see docs/verification.md.
+ * Chrome and accounts; the written-up results are working material kept outside
+ * the repository.
  *
- * Usage:  node tools/probe-live-dom.mjs [--json docs/live-dom-probe.json]
+ * Usage:  node tools/probe-live-dom.mjs [--json .local/live-dom-probe.json]
  */
 import fs from 'node:fs';
 import path from 'node:path';
