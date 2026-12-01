@@ -6,10 +6,10 @@ composer markup to an unauthenticated client, and which of the adapter selectors
 in src/platforms.js are present in the served HTML.
 
 What it cannot establish: whether the button is visible and the prompt is sent
-in a logged-in Chrome with the extension loaded. That is a manual step — see
-docs/verification.md § "Ручная проверка в Chrome".
+in a logged-in Chrome with the extension loaded. That is a manual step; the
+written-up results are working material kept outside the repository.
 
-Usage:  python3 tools/probe-platforms.py [--json docs/platforms-probe.json]
+Usage:  python3 tools/probe-platforms.py [--json .local/platforms-probe.json]
 """
 from __future__ import annotations
 
@@ -151,7 +151,9 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     if args.json:
-        Path(args.json).write_text(
+        dest = Path(args.json)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(
             json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         print(f"\nraw results → {args.json}")
