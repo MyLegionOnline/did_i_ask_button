@@ -170,7 +170,7 @@ npm install     # один раз: ставится только jsdom (devDepen
 npm test
 ```
 
-72 теста на встроенном `node:test` с `jsdom` (7 файлов `tests/*.test.js`).
+73 теста на встроенном `node:test` с `jsdom` (7 файлов `tests/*.test.js`).
 Проверяется то, что можно проверить без реальных аккаунтов:
 
 * манифест: MV3, нет `default_popup`/`background`, нет `<all_urls>`, все
