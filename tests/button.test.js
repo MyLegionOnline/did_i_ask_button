@@ -8,6 +8,17 @@ const assert = require('node:assert/strict');
 
 const { createPage, loadModules } = require('./helpers/dom');
 
+/**
+ * The prompt the shipped code bakes in. Read from src/config.js instead of
+ * being copied here: the wording belongs to the prompt task, while this test
+ * only cares that the button sends exactly the configured default.
+ */
+function bakedDefaultPrompt() {
+  const page = createPage({ url: 'chrome-extension://abc/src/options.html' });
+  page.run('src/config.js');
+  return page.window.chatProvokerConfig.DEFAULT_PROMPT;
+}
+
 /** Waits until `predicate()` is true (or the deadline passes). */
 async function waitFor(predicate, { timeout = 2000, step = 5 } = {}) {
   const deadline = Date.now() + timeout;
