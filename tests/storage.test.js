@@ -8,7 +8,14 @@ const assert = require('node:assert/strict');
 const { createPage, loadModules } = require('./helpers/dom');
 const { installChromeStorage } = require('./helpers/storage-fake');
 
-const DEFAULT = 'Разве я просил тебя об этом где-то?';
+/** The prompt the shipped code bakes in (src/config.js owns the wording). */
+function bakedDefaultPrompt() {
+  const page = createPage({ url: 'https://chatgpt.com/' });
+  page.run('src/config.js');
+  return page.window.chatProvokerConfig.DEFAULT_PROMPT;
+}
+
+const DEFAULT = bakedDefaultPrompt();
 
 /** Loads config + storage with a fake chrome.storage implementation. */
 function setup(storageValue, options = {}) {
@@ -50,8 +57,8 @@ test('an empty store yields the default prompt', async () => {
 });
 
 test('a saved prompt wins over the default and is returned verbatim', async () => {
-  const { storage } = setup('Мой собственный промпт');
-  assert.equal(await storage.getPrompt(), 'Мой собственный промпт');
+  const { storage } = setup('My own prompt');
+  assert.equal(await storage.getPrompt(), 'My own prompt');
 });
 
 test('blank and non-string stored values fall back to the default', async () => {
@@ -62,19 +69,19 @@ test('blank and non-string stored values fall back to the default', async () => 
 });
 
 test('a saved prompt that keeps leading/trailing spaces is not trimmed', async () => {
-  const { storage } = setup('  промпт с отступами  ');
-  assert.equal(await storage.getPrompt(), '  промпт с отступами  ');
+  const { storage } = setup('  prompt with padding  ');
+  assert.equal(await storage.getPrompt(), '  prompt with padding  ');
 });
 
 test('sync is preferred, local is used when sync is empty', async () => {
-  const syncFirst = setup(undefined, { areas: { sync: { prompt: 'из sync' }, local: { prompt: 'из local' } } });
-  assert.equal(await syncFirst.storage.getPrompt(), 'из sync');
+  const syncFirst = setup(undefined, { areas: { sync: { prompt: 'from sync' }, local: { prompt: 'from local' } } });
+  assert.equal(await syncFirst.storage.getPrompt(), 'from sync');
 
-  const localOnly = setup(undefined, { areas: { local: { prompt: 'из local' } } });
-  assert.equal(await localOnly.storage.getPrompt(), 'из local');
+  const localOnly = setup(undefined, { areas: { local: { prompt: 'from local' } } });
+  assert.equal(await localOnly.storage.getPrompt(), 'from local');
 
-  const syncBlank = setup(undefined, { areas: { sync: { prompt: '  ' }, local: { prompt: 'из local' } } });
-  assert.equal(await syncBlank.storage.getPrompt(), 'из local');
+  const syncBlank = setup(undefined, { areas: { sync: { prompt: '  ' }, local: { prompt: 'from local' } } });
+  assert.equal(await syncBlank.storage.getPrompt(), 'from local');
 });
 
 test('a rejected/failing storage call still returns the default instead of throwing', async () => {
@@ -111,40 +118,40 @@ function writable(initial = {}, options = {}) {
 
 test('a saved prompt is written to sync and then read back verbatim', async () => {
   const { storage, areas } = writable();
-  const result = await storage.savePrompt('Моя версия промпта');
+  const result = await storage.savePrompt('My prompt version');
   assert.deepEqual({ ...result }, { ok: true, savedIn: 'sync' });
-  assert.equal(areas.sync.prompt, 'Моя версия промпта');
-  assert.equal(await storage.getPrompt(), 'Моя версия промпта');
+  assert.equal(areas.sync.prompt, 'My prompt version');
+  assert.equal(await storage.getPrompt(), 'My prompt version');
 
-  const reloaded = writable({ sync: { prompt: 'Моя версия промпта' } });
-  assert.equal(await reloaded.storage.getPrompt(), 'Моя версия промпта');
+  const reloaded = writable({ sync: { prompt: 'My prompt version' } });
+  assert.equal(await reloaded.storage.getPrompt(), 'My prompt version');
 });
 
 test('a sync failure falls back to local and reports where it landed', async () => {
   const { storage, areas } = writable({}, { failing: { sync: true } });
-  const result = await storage.savePrompt('в local');
+  const result = await storage.savePrompt('into local');
   assert.deepEqual({ ...result }, { ok: true, savedIn: 'local' });
-  assert.equal(areas.local.prompt, 'в local');
-  assert.equal(await storage.getPrompt(), 'в local');
+  assert.equal(areas.local.prompt, 'into local');
+  assert.equal(await storage.getPrompt(), 'into local');
 });
 
 test('a stale value in a refusing area never shadows the newly saved prompt', async () => {
   // sync still holds the old prompt but now rejects writes: the new one lands
   // in local, and reading must return the new one, not the stale sync value.
   const { storage, areas } = writable(
-    { sync: { prompt: 'старый' } },
+    { sync: { prompt: 'the old one' } },
     { failing: { sync: { set: true } } }
   );
-  const result = await storage.savePrompt('новый');
+  const result = await storage.savePrompt('the new one');
   assert.deepEqual({ ...result }, { ok: true, savedIn: 'local' });
-  assert.equal(areas.local.prompt, 'новый');
+  assert.equal(areas.local.prompt, 'the new one');
   assert.equal(areas.sync.prompt, undefined, 'the stale sync value was removed');
-  assert.equal(await storage.getPrompt(), 'новый');
+  assert.equal(await storage.getPrompt(), 'the new one');
 });
 
 test('saving fails loudly when every area refuses, and stores nothing', async () => {
   const { storage, areas } = writable({}, { failing: { sync: true, local: true } });
-  const result = await storage.savePrompt('никуда');
+  const result = await storage.savePrompt('nowhere to go');
   assert.equal(result.ok, false);
   assert.equal(result.reason, 'quota exceeded');
   assert.equal(areas.sync.prompt, undefined);
@@ -153,7 +160,7 @@ test('saving fails loudly when every area refuses, and stores nothing', async ()
 });
 
 test('saving a blank prompt clears the override instead of storing whitespace', async () => {
-  const { storage, areas } = writable({ sync: { prompt: 'старый' } });
+  const { storage, areas } = writable({ sync: { prompt: 'the old one' } });
   const result = await storage.savePrompt('   ');
   assert.deepEqual({ ...result }, { ok: true, empty: true });
   assert.equal(areas.sync.prompt, undefined);
@@ -162,7 +169,7 @@ test('saving a blank prompt clears the override instead of storing whitespace', 
 
 test('an over-long prompt is refused before it reaches storage', async () => {
   const { storage, areas } = writable();
-  const result = await storage.savePrompt('я'.repeat(5000));
+  const result = await storage.savePrompt('x'.repeat(5000));
   assert.deepEqual({ ...result }, { ok: false, reason: 'too-long' });
   assert.equal(areas.sync.prompt, undefined);
 });
@@ -185,14 +192,14 @@ test('save and clear without chrome.storage report a reason instead of throwing'
 });
 
 test('onPromptChanged forwards a new prompt and refuses to send the default for unrelated keys', () => {
-  const { storage, listeners } = setup('старый промпт');
+  const { storage, listeners } = setup('the old prompt');
   const seen = [];
   assert.equal(storage.onPromptChanged((value) => seen.push(value)), true);
   assert.equal(listeners.length, 1);
 
-  listeners[0]({ prompt: { newValue: 'новый промпт' } });
+  listeners[0]({ prompt: { newValue: 'the new prompt' } });
   listeners[0]({ prompt: { newValue: '   ' } });
   listeners[0]({ someOtherSetting: { newValue: 'x' } });
 
-  assert.deepEqual(seen, ['новый промпт', DEFAULT], 'blank falls back to the default, other keys ignored');
+  assert.deepEqual(seen, ['the new prompt', DEFAULT], 'blank falls back to the default, other keys ignored');
 });
