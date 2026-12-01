@@ -31,8 +31,10 @@ HEADER_BG = (246, 247, 249)
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("button", help="the packaged button PNG")
-    ap.add_argument("dest", help="output PNG (evidence)")
+    ap.add_argument("button", nargs="?", default="src/button/button.png",
+                    help="the packaged button PNG (default: src/button/button.png)")
+    ap.add_argument("dest", nargs="?", default=".local/button-placement.png",
+                    help="output PNG (generated evidence, default: .local/button-placement.png)")
     args = ap.parse_args(argv)
 
     src, dst = Path(args.button), Path(args.dest)
